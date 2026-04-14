@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 01 — Variables, Ownership & Control Flow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    :root {
+      --bg:       #0A0A0A;
+      --surface:  #111111;
+      --border:   #1F1F1F;
+      --text:     #E8E8E8;
+      --muted:    #555555;
+      --coral:    #E06B69;
+      --font:     'Inter', system-ui, sans-serif;
+      --mono:     'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    nav {
+      border-right: 1px solid var(--border);
+      padding: 40px 24px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .nav-home {
+      display: block;
+      text-decoration: none;
+      margin-bottom: 36px;
+    }
+
+    .nav-wordmark {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--coral);
+      letter-spacing: 0.02em;
+    }
+
+    .nav-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .nav-section-label {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    nav ul { list-style: none; }
+
+    nav ul li + li { margin-top: 2px; }
+
+    nav ul li a {
+      display: block;
+      padding: 5px 0 5px 12px;
+      border-left: 1px solid transparent;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      transition: color 0.1s, border-color 0.1s;
+    }
+
+    nav ul li a:hover { color: var(--text); }
+
+    nav ul li a.active {
+      color: var(--text);
+      border-left-color: var(--coral);
+    }
+
+    /* ── Main ── */
+    main {
+      max-width: 740px;
+      padding: 64px 64px 120px;
+    }
+
+    /* ── Chapter header ── */
+    .ch-header {
+      margin-bottom: 64px;
+    }
+
+    .ch-eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--coral);
+      letter-spacing: 0.08em;
+      margin-bottom: 14px;
+    }
+
+    .ch-header h1 {
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .ch-header p {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+    /* ── Sections ── */
+    .concept {
+      margin-bottom: 72px;
+      scroll-margin-top: 40px;
+    }
+
+    .concept h2 {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .concept h2 .num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .concept p {
+      font-size: 14px;
+      color: #AAAAAA;
+      margin-bottom: 20px;
+      line-height: 1.75;
+    }
+
+    p code, li code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--coral);
+      background: #151515;
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    /* ── Insight ── */
+    .insight {
+      border-left: 2px solid var(--coral);
+      padding: 14px 0 14px 20px;
+      margin: 24px 0;
+    }
+
+    .insight-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--coral);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .insight ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+
+    .insight ul li {
+      font-size: 13.5px;
+      color: #AAAAAA;
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.6;
+    }
+
+    .insight ul li::before {
+      content: "–";
+      position: absolute;
+      left: 0;
+      color: var(--muted);
+    }
+
+    .insight ul li code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--coral);
+      background: #151515;
+      border: 1px solid var(--border);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* ── Code blocks ── */
+    .code-block {
+      margin: 20px 0;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .code-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #0D0D0D;
+    }
+
+    .code-filename {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .code-lang {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .code-block pre { margin: 0 !important; border-radius: 0 !important; }
+
+    .code-block pre code.hljs {
+      background: #0D0D0D !important;
+      font-family: var(--mono) !important;
+      font-size: 13px !important;
+      line-height: 1.65 !important;
+      padding: 18px 20px !important;
+    }
+
+    /* ── Error / Success boxes ── */
+    .msg-box {
+      border-left: 2px solid;
+      padding: 14px 0 14px 20px;
+      margin: 20px 0;
+    }
+
+    .msg-box.error  { border-color: #E06C75; }
+    .msg-box.success { border-color: #4ADE80; }
+
+    .msg-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .msg-box.error  .msg-label { color: #E06C75; }
+    .msg-box.success .msg-label { color: #4ADE80; }
+
+    .msg-box pre { margin: 0 !important; }
+
+    .msg-box pre code.hljs {
+      background: transparent !important;
+      font-family: var(--mono) !important;
+      font-size: 12.5px !important;
+      line-height: 1.6 !important;
+      padding: 0 !important;
+      color: #AAAAAA !important;
+    }
+
+    /* ── Compare ── */
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .compare-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .compare-label {
+      padding: 6px 14px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+      background: #0D0D0D;
+    }
+
+    .compare-label.bad  { color: #E06C75; }
+    .compare-label.good { color: #4ADE80; }
+
+    .compare-box pre { margin: 0 !important; }
+
+    .compare-box pre code.hljs {
+      background: #0D0D0D !important;
+      font-family: var(--mono) !important;
+      font-size: 12px !important;
+      padding: 14px !important;
+      line-height: 1.6 !important;
+    }
+
+    /* ── Divider ── */
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 56px 0;
+    }
+
+    /* ── Footer note ── */
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .footer-note a {
+      color: var(--coral);
+      text-decoration: none;
+    }
+
+    /* ── Progress bar ── */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: var(--border);
+      z-index: 100;
+    }
+
+    #progress-fill {
+      height: 100%;
+      background: var(--coral);
+      width: 0%;
+      transition: width 0.08s linear;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      nav { display: none; }
+      main { padding: 40px 24px 80px; }
+      .compare { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"><div id="progress-fill"></div></div>
+
+<div class="layout">
+
+  <nav>
+    <a href="lesson-plan.html" class="nav-home">
+      <div class="nav-wordmark">learn-rust</div>
+      <div class="nav-sub">chapter 01 of 10</div>
+    </a>
+    <div class="nav-section-label">Contents</div>
+    <ul>
+      <li><a href="#setup">Project setup</a></li>
+      <li><a href="#variables">Variables &amp; types</a></li>
+      <li><a href="#ownership">Strings &amp; ownership</a></li>
+      <li><a href="#control-flow">Control flow</a></li>
+      <li><a href="#functions">Functions &amp; return</a></li>
+      <li><a href="#compilation">The compiler</a></li>
+    </ul>
+  </nav>
+
+  <main>
+
+    <div class="ch-header">
+      <div class="ch-eyebrow">chapter 01</div>
+      <h1>Variables, Ownership<br>&amp; Control Flow</h1>
+      <p>Built around a number guessing game — from <code>cargo init</code> to a running binary.</p>
+    </div>
+
+    <!-- 00 Setup -->
+    <section class="concept" id="setup">
+      <h2><span class="num">00</span> Project setup</h2>
+      <p>Every Rust project is a Cargo package. Cargo handles compilation, dependencies, and running — you never call <code>rustc</code> directly.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">terminal</span><span class="code-lang">bash</span></div>
+        <pre><code class="language-bash">cargo init --name learn_rust   # init in current dir
+cargo build                    # compile → target/debug/learn_rust
+cargo run                      # compile + run
+cargo build --release          # optimised → target/release/</code></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">project structure</span></div>
+        <pre><code class="language-plaintext">learn-rust/
+├── Cargo.toml   ← manifest: name, version, dependencies
+├── Cargo.lock   ← exact dependency pins, auto-generated
+└── src/
+    └── main.rs  ← entry point</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>target/debug/</code> — unoptimised, fast to compile, has debug symbols.</li>
+          <li><code>target/release/</code> — optimised via <code>cargo build --release</code>. Much smaller and faster binary.</li>
+          <li>The output is a self-contained native binary — no runtime, no interpreter. Just machine code.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 01 Variables -->
+    <section class="concept" id="variables">
+      <h2><span class="num">01</span> Variables &amp; types</h2>
+      <p>All variables are immutable by default. The compiler enforces this — reassigning an immutable variable is a compile error, not a warning. You opt into mutability explicitly with <code>mut</code>.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">src/main.rs</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">fn main() {
+    let secret_number: u32 = 42;  // immutable — can never change
+    let mut attempts: u32 = 0;    // mutable — can be reassigned
+    let game_name = "Guessing Game"; // type inferred as &str
+
+    attempts += 1;         // ok — it's mut
+    // secret_number += 1; // COMPILE ERROR: cannot assign to immutable
+}</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Rust is statically typed but has type inference — types are always present, you just don't always write them.</li>
+          <li><code>u32</code> = unsigned 32-bit (0 to 4,294,967,295). Common types: <code>i32</code>, <code>u64</code>, <code>f64</code>, <code>usize</code>.</li>
+          <li>Immutability-by-default prevents accidental overwrites. In C++ this is <code>const</code> everywhere — Rust flips the default.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 Ownership -->
+    <section class="concept" id="ownership">
+      <h2><span class="num">02</span> Strings &amp; ownership</h2>
+      <p>Rust has two string types with very different memory characteristics. The distinction matters because Rust has no garbage collector — memory is freed when the owner goes out of scope.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label bad">&amp;str — borrowed slice</div>
+          <pre><code class="language-rust">let s = "hello";
+// fixed size, compile-time known
+// lives in the binary / stack
+// read-only, no heap allocation</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label good">String — owned, heap</div>
+          <pre><code class="language-rust">let s = String::new();
+// grows dynamically at runtime
+// heap-allocated, you own it
+// can be mutated, needed for input</code></pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">reading user input</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">use std::io;
+
+let mut guess = String::new();  // own a heap String
+
+io::stdin()
+    .read_line(&mut guess)      // lend it via &mut (mutable borrow)
+    .expect("Failed to read");  // crash with message on failure
+
+let guess = guess.trim();       // shadow: reuse name, now a &str</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Ownership rule: every value has one owner. When it goes out of scope, memory is freed — no GC, no <code>free()</code>. Like RAII in C++ but enforced by the compiler.</li>
+          <li><code>&mut guess</code> is a mutable reference — <code>read_line</code> borrows the String temporarily without taking ownership.</li>
+          <li>Shadowing (<code>let guess = guess.trim()</code>) reuses a name with a different type. Common pattern when parsing input from <code>String</code> → <code>&str</code> → parsed value.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 Control flow -->
+    <section class="concept" id="control-flow">
+      <h2><span class="num">03</span> Control flow</h2>
+      <p><code>loop</code>, <code>if/else</code>, and <code>match</code> are all expressions in Rust — they produce values. <code>match</code> is exhaustive: the compiler rejects any case that doesn't handle every variant.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">loop + match + if/else</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">use std::cmp::Ordering;
+
+loop {
+    let guess: u32 = match guess.trim().parse() {
+        Ok(num) => num,    // parse succeeded
+        Err(_) => {
+            println!("Enter a valid number!");
+            continue;      // restart loop
+        }
+    };
+
+    match guess.cmp(&secret_number) {
+        Ordering::Less    => println!("Too low!"),
+        Ordering::Greater => println!("Too high!"),
+        Ordering::Equal   => { println!("Correct!"); break; }
+    }
+}
+
+// if/else as an expression — each arm returns a value
+let rating = if attempts == 1 { "First try!" }
+             else if attempts <= 3 { "Great job!" }
+             else { "Keep practicing!" };</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>match</code> is exhaustive — the compiler rejects missing variants. No silent fall-throughs like C <code>switch</code>.</li>
+          <li><code>loop</code> is Rust's infinite loop. Unlike <code>while true</code>, it can return a value: <code>let x = loop { break 5; };</code></li>
+          <li><code>.parse()</code> returns <code>Result&lt;u32, Err&gt;</code> — Rust forces you to handle the error case explicitly. No exceptions.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 Functions -->
+    <section class="concept" id="functions">
+      <h2><span class="num">04</span> Functions &amp; return values</h2>
+      <p>The last expression in a function body is its return value — no <code>return</code> keyword needed. The semicolon is what controls this: it turns an expression into a statement, discarding the value.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label bad">semicolon — returns ()</div>
+          <pre><code class="language-rust">fn generate(min: u32, max: u32) -> u32 {
+    rand::thread_rng()
+        .gen_range(min..=max);
+    // discarded → returns ()
+    // COMPILE ERROR
+}</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label good">no semicolon — returns u32</div>
+          <pre><code class="language-rust">fn generate(min: u32, max: u32) -> u32 {
+    rand::thread_rng()
+        .gen_range(min..=max)
+    // value flows up as return ✓
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="msg-box error">
+        <div class="msg-label">compiler error</div>
+        <pre><code class="language-plaintext">error[E0308]: mismatched types
+  --> src/main.rs:8:43
+   |
+ 8 | fn generate(min: u32, max: u32) -> u32 {
+   |                                    ^^^ expected `u32`, found `()`
+   |    implicitly returns `()` — body has no tail expression
+14 |     rand::thread_rng().gen_range(min..=max);
+   |                                            ^ help: remove this semicolon</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Semicolon = statement: result discarded, returns <code>()</code> (unit — Rust's "nothing"). No semicolon = expression: value propagates up.</li>
+          <li><code>return</code> exists but is only for early returns mid-function. Using it at the end is non-idiomatic.</li>
+          <li><code>..=max</code> is an inclusive range (includes max). <code>..max</code> is exclusive. This trips up C++ devs who default to <code>&lt;</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 05 Compilation -->
+    <section class="concept" id="compilation">
+      <h2><span class="num">05</span> The compiler</h2>
+      <p>Rust's compiler catches memory errors, data races, and type mismatches at compile time. A program that compiles is already remarkably safe — and the error messages tell you exactly how to fix it.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">pipeline</span></div>
+        <pre><code class="language-plaintext">src/main.rs
+  → rustc: type checking, borrow checker, lifetime analysis
+  → LLVM: optimisation + codegen
+  → target/debug/learn_rust   (ARM64 Mach-O, ~434KB debug)
+  → target/release/learn_rust (optimised, much smaller)</code></pre>
+      </div>
+
+      <div class="msg-box success">
+        <div class="msg-label">cargo run output</div>
+        <pre><code class="language-plaintext">Welcome to the Guessing Game!
+Guess a number between 1 and 100.
+Attempt #1: You guessed 10 → Too low!
+                             (invalid "hello" rejected gracefully)
+Attempt #2: You guessed 60 → Too high!
+Attempt #3: You guessed 42 → Correct! Got it in 3 attempt(s).</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Adding <code>rand = "0.8"</code> to <code>Cargo.toml</code> downloads and compiles the full dependency tree — 14 packages resolved and cached in <code>~/.cargo/registry</code>.</li>
+          <li><code>Cargo.lock</code> pins exact versions so your build is reproducible on any machine, forever.</li>
+          <li>Debug binary is ~434KB with symbols. Release strips them and applies LLVM optimisations — usually 3–5× faster runtime.</li>
+        </ul>
+      </div>
+    </section>
+
+    <hr />
+
+    <p class="footer-note"><a href="lesson-plan.html">← back to curriculum</a> &nbsp;·&nbsp; next: Chapter 02 — Structs &amp; Enums</p>
+
+  </main>
+</div>
+
+<script>
+  window.addEventListener('scroll', () => {
+    const d = document.documentElement;
+    document.getElementById('progress-fill').style.width =
+      (d.scrollTop / (d.scrollHeight - d.clientHeight) * 100) + '%';
+  });
+
+  const sections = document.querySelectorAll('.concept');
+  const links    = document.querySelectorAll('nav ul li a');
+  new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { threshold: 0.4 }).observe !== undefined &&
+  sections.forEach(s =>
+    new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          links.forEach(l => l.classList.remove('active'));
+          const a = document.querySelector(`nav a[href="#${e.target.id}"]`);
+          if (a) a.classList.add('active');
+        }
+      });
+    }, { threshold: 0.4 }).observe(s)
+  );
+</script>
+
+</body>
+</html>

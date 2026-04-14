@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 07 — Lifetimes &amp; References</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    :root {
+      --bg:      #1A1A1A;
+      --surface: #202020;
+      --border:  #2A2A2A;
+      --text:    #E8E8E8;
+      --muted:   #555555;
+      --coral:   #E06B69;
+      --green:   #4ADE80;
+      --font:    'Inter', system-ui, sans-serif;
+      --mono:    'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; font-size: 15px; }
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    nav { border-right: 1px solid var(--border); padding: 40px 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .nav-home { display: block; text-decoration: none; margin-bottom: 36px; }
+    .nav-wordmark { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--coral); }
+    .nav-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .nav-section-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    nav ul { list-style: none; }
+    nav ul li + li { margin-top: 2px; }
+    nav ul li a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid transparent; text-decoration: none; color: var(--muted); font-size: 13px; transition: color 0.1s, border-color 0.1s; }
+    nav ul li a:hover { color: var(--text); }
+    nav ul li a.active { color: var(--text); border-left-color: var(--coral); }
+    main { max-width: 740px; padding: 64px 64px 120px; }
+    .ch-header { margin-bottom: 64px; }
+    .ch-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--coral); letter-spacing: 0.08em; margin-bottom: 14px; }
+    .ch-header h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 12px; }
+    .ch-header p { color: var(--muted); font-size: 14px; max-width: 480px; line-height: 1.6; }
+    .concept { margin-bottom: 72px; scroll-margin-top: 40px; }
+    .concept h2 { font-size: 16px; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .concept h2 .num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .concept p { font-size: 14px; color: #AAAAAA; margin-bottom: 20px; line-height: 1.75; }
+    p code, li code { font-family: var(--mono); font-size: 12px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; }
+    .insight { border-left: 2px solid var(--coral); padding: 14px 0 14px 20px; margin: 24px 0; }
+    .insight-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--coral); text-transform: uppercase; margin-bottom: 10px; }
+    .insight ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .insight ul li { font-size: 13.5px; color: #AAAAAA; padding-left: 14px; position: relative; line-height: 1.6; }
+    .insight ul li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+    .insight ul li code { font-family: var(--mono); font-size: 11.5px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 4px; border-radius: 3px; }
+    .code-block { margin: 20px 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .code-top { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .code-filename { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .code-lang { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .code-block pre { margin: 0 !important; border-radius: 0 !important; }
+    .code-block pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 13px !important; line-height: 1.65 !important; padding: 18px 20px !important; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+    .compare-box { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .compare-label { padding: 6px 14px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .compare-label.a { color: var(--muted); }
+    .compare-label.b { color: var(--green); }
+    .compare-box pre { margin: 0 !important; }
+    .compare-box pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 12px !important; padding: 14px !important; line-height: 1.6 !important; }
+    .msg-box { border-left: 2px solid; padding: 14px 0 14px 20px; margin: 20px 0; }
+    .msg-box.success { border-color: var(--green); }
+    .msg-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .msg-box.success .msg-label { color: var(--green); }
+    .msg-box pre { margin: 0 !important; }
+    .msg-box pre code.hljs { background: transparent !important; font-family: var(--mono) !important; font-size: 12.5px !important; line-height: 1.6 !important; padding: 0 !important; color: #AAAAAA !important; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+    .footer-note { font-size: 12px; color: var(--muted); }
+    .footer-note a { color: var(--coral); text-decoration: none; }
+    #progress-bar { position: fixed; top: 0; left: 0; right: 0; height: 1px; background: var(--border); z-index: 100; }
+    #progress-fill { height: 100%; background: var(--coral); width: 0%; transition: width 0.08s linear; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { display: none; } main { padding: 40px 24px 80px; } .compare { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div class="layout">
+  <nav>
+    <a href="lesson-plan.html" class="nav-home">
+      <div class="nav-wordmark">learn-rust</div>
+      <div class="nav-sub">chapter 07 of 10</div>
+    </a>
+    <div class="nav-section-label">Contents</div>
+    <ul>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#elision">Lifetime elision</a></li>
+      <li><a href="#annotation">Explicit annotation</a></li>
+      <li><a href="#structs">Lifetimes in structs</a></li>
+      <li><a href="#static">'static</a></li>
+      <li><a href="#exercise">Exercise: longest_word</a></li>
+      <li><a href="#output">Full output</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="ch-header">
+      <div class="ch-eyebrow">chapter 07</div>
+      <h1>Lifetimes &amp; References</h1>
+      <p>Lifetimes name the regions of code during which references are valid. The compiler has been inferring them silently since chapter 01 — explicit annotations only appear when inference is ambiguous.</p>
+    </div>
+
+    <!-- 01 Problem -->
+    <section class="concept" id="problem">
+      <h2><span class="num">01</span> The problem lifetimes solve</h2>
+      <p>A dangling reference — a reference to memory that has been freed. The #1 source of CVEs in C/C++. Rust refuses to compile any code that could produce one.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">C++ — silent UB</div>
+          <pre><code class="language-rust">std::string* dangle() {
+    std::string s = "hello";
+    return &s;  // s freed here
+}               // caller has dangling ptr
+                // silent crash or worse</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">Rust — compile error</div>
+          <pre><code class="language-rust">fn dangle() -> &String {
+    let s = String::from("hello");
+    &s  // ERROR: s does not live
+}       // long enough
+        // borrow checker catches it</code></pre>
+        </div>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Lifetimes don't introduce a new concept — they make explicit what you already reason about in C++: "does this reference outlive the thing it points to?"</li>
+          <li>The borrow checker tracks lifetimes for every reference in your program. Annotations are only needed when you need to communicate those relationships to the compiler explicitly.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 Elision -->
+    <section class="concept" id="elision">
+      <h2><span class="num">02</span> Lifetime elision</h2>
+      <p>You've been writing functions with references all course without any <code>'a</code>. The compiler applies three rules automatically — annotations are only needed when these rules don't resolve the ambiguity.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">three elision rules</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// Rule 1: each input reference gets its own lifetime
+fn foo(x: &str, y: &str)
+// becomes: fn foo<'a, 'b>(x: &'a str, y: &'b str)
+
+// Rule 2: if there's ONE input reference, output gets that lifetime
+fn first_word(s: &str) -> &str
+// becomes: fn first_word<'a>(s: &'a str) -> &'a str
+// no annotation needed — only one possible source
+
+// Rule 3: if one param is &self / &mut self, output gets self's lifetime
+fn announce(&self, other: &str) -> &str
+// becomes: fn announce<'a, 'b>(&'a self, other: &'b str) -> &'a str</code></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">first_word — elision in action</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">fn first_word(s: &str) -> &str {
+    // rule 2: one input ref → output borrows from it — no annotation needed
+    match s.find(' ') {
+        Some(i) => &s[..i],   // slice up to the space — zero copy
+        None    => s,          // whole string is one word
+    }
+}
+
+// &s[..i] is a range slice — same as Python's s[:i]
+// but zero-copy: it's a (ptr, len) view into the original string
+// Python would allocate a new string; Rust does not</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Clippy will warn "explicit lifetimes could be elided" when you annotate a function that elision rules already cover. Rule of thumb: if there's one input ref, don't annotate.</li>
+          <li><code>str::find()</code> returns <code>Option&lt;usize&gt;</code> — the byte index of the match, or <code>None</code>. <code>Some(i)</code> in the match arm both checks the variant and binds the inner value to <code>i</code> in one step.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 Annotation -->
+    <section class="concept" id="annotation">
+      <h2><span class="num">03</span> Explicit annotation</h2>
+      <p>When a function takes multiple references and returns a reference, elision rules don't resolve the ambiguity. You annotate to say which inputs the output borrows from.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">longer — two inputs, one output</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// without 'a — compile error: "missing lifetime specifier"
+// the compiler can't tell if the output borrows from x or y
+
+fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {
+    // 'a means: x and y must both be valid for at least 'a,
+    // and the returned reference is valid for at most 'a.
+    //
+    // In practice: the output lifetime = the SHORTER of x and y.
+    // 'a CONSTRAINS — it does NOT extend lifetimes.
+    if x.len() >= y.len() { x } else { y }
+}
+
+fn demo() {
+    let s1 = String::from("long string");
+    let result;
+    {
+        let s2 = String::from("xy");
+        result = longer(s1.as_str(), s2.as_str());
+        println!("longer: {}", result);  // ok — used inside s2's scope
+    }
+    // println!("{}", result);  // ERROR — s2 dropped, result would dangle
+}</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>'a</code> is just a name — <code>'b</code>, <code>'long</code>, <code>'input</code> all work. Convention is short names like <code>'a</code>, <code>'b</code>.</li>
+          <li>The annotation doesn't change how long values live — it's a constraint that tells the compiler "these must overlap". The borrow checker still decides validity.</li>
+          <li>You can annotate only the references that are related — parameters that aren't connected to the return value don't need the same lifetime.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 Structs -->
+    <section class="concept" id="structs">
+      <h2><span class="num">04</span> Lifetimes in structs</h2>
+      <p>If a struct holds a reference, it needs a lifetime annotation. This tells the compiler the struct cannot outlive the data it borrows from. In practice, prefer owned fields (<code>String</code> over <code>&str</code>) to avoid this entirely.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">Excerpt&lt;'a&gt;</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">struct Excerpt<'a> {
+    text: &'a str,   // borrows — struct can't outlive the source
+}
+
+impl<'a> Excerpt<'a> {
+    // elision rule 3: &self → output tied to self's lifetime
+    fn announce(&self, announcement: &str) -> &str {
+        println!("Attention: {}", announcement);
+        self.text   // returns &str with self's lifetime — no annotation needed
+    }
+}
+
+let novel = String::from("Call me Ishmael. Some years ago...");
+let excerpt = Excerpt { text: &novel[..novel.find('.').unwrap()] };
+println!("{}", excerpt.announce("new book"));  // "Call me Ishmael"</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Most real Rust structs store owned values and have no lifetime parameters. Structs with <code>'a</code> are common in parsers and zero-copy data processing — anywhere you want to avoid allocation.</li>
+          <li><code>impl&lt;'a&gt; Excerpt&lt;'a&gt;</code> — the <code>'a</code> must appear in both the <code>impl</code> and the type. This tells the compiler which lifetime the <code>impl</code> block is generic over.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 05 static -->
+    <section class="concept" id="static">
+      <h2><span class="num">05</span> 'static</h2>
+      <p>The longest possible lifetime — valid for the entire program. Two common sources: string literals (baked into the binary) and values placed in static memory.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">'static lifetime</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// string literals are always &'static str — stored in the binary
+let s: &'static str = "I live forever";
+
+// 'static appears in thread/closure requirements:
+//   std::thread::spawn requires F: 'static
+//   meaning the closure can't borrow from the current stack frame
+//   — the thread might outlive the frame that spawned it
+
+// This fails:
+let local = String::from("hello");
+std::thread::spawn(|| println!("{}", local));  // ERROR: local may not live long enough
+
+// This works — move transfers ownership into the thread:
+std::thread::spawn(move || println!("{}", local));  // ok — thread owns it</code></pre>
+      </div>
+    </section>
+
+    <!-- 06 Exercise -->
+    <section class="concept" id="exercise">
+      <h2><span class="num">06</span> Exercise: longest_word</h2>
+      <p>Find the longest word in a sentence, returned as a <code>&str</code> slice into the original — zero allocation. Demonstrates elision (one input ref), <code>split_whitespace</code>, and <code>max_by_key</code> tiebreak behaviour.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">solution</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">fn longest_word(sentence: &str) -> &str {
+    // elision: one input ref — no 'a needed
+    sentence
+        .split_whitespace()
+        .max_by_key(|w| w.len())
+        .unwrap_or("")
+}
+
+// max_by_key keeps the LAST equal maximum (scans left→right)
+// "the quick brown fox" → "brown" (last of the 5-letter tie)
+
+// To get the FIRST maximum — reverse the iterator:
+sentence.split_whitespace()
+    .rev()
+    .max_by_key(|w| w.len())
+    .unwrap_or("")
+// "the quick brown fox" → "quick" (first of the tie)
+
+// Custom tiebreak with max_by + .then():
+sentence.split_whitespace()
+    .max_by(|a, b| {
+        a.len().cmp(&b.len())   // primary: length
+            .then(b.cmp(a))     // tiebreak: alphabetically earlier
+    })
+    .unwrap_or("")</code></pre>
+      </div>
+    </section>
+
+    <hr />
+
+    <!-- Full output -->
+    <section class="concept" id="output">
+      <h2><span class="num">07</span> Full output</h2>
+
+      <div class="msg-box success">
+        <div class="msg-label">cargo run</div>
+        <pre><code>═══ First Word (elision) ═══
+hello
+
+═══ Longer (explicit lifetime) ═══
+longer: long string
+
+═══ Struct Lifetime ═══
+Attention: new book incoming
+excerpt: Call me Ishmael
+
+═══ Static ═══
+I live forever
+
+═══ Longest Word ═══
+  "the quick brown fox" → "brown"
+  "rust lifetimes are not scary" → "lifetimes"
+  "hi" → "hi"
+  "" → ""</code></pre>
+      </div>
+    </section>
+
+    <hr />
+    <p class="footer-note">
+      Next: <a href="chapter-08.html">Chapter 08 — Smart Pointers: Box, Rc, RefCell</a> &nbsp;·&nbsp;
+      <a href="lesson-plan.html">all chapters</a>
+    </p>
+  </main>
+</div>
+
+<script>
+  const fill = document.getElementById('progress-fill');
+  window.addEventListener('scroll', () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (window.scrollY / max * 100) + '%';
+  });
+  const links = document.querySelectorAll('nav a[href^="#"]');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section.concept').forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

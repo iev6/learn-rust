@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 06 — Error Handling</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    :root {
+      --bg:      #1A1A1A;
+      --surface: #202020;
+      --border:  #2A2A2A;
+      --text:    #E8E8E8;
+      --muted:   #555555;
+      --coral:   #E06B69;
+      --green:   #4ADE80;
+      --font:    'Inter', system-ui, sans-serif;
+      --mono:    'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; font-size: 15px; }
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    nav { border-right: 1px solid var(--border); padding: 40px 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .nav-home { display: block; text-decoration: none; margin-bottom: 36px; }
+    .nav-wordmark { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--coral); }
+    .nav-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .nav-section-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    nav ul { list-style: none; }
+    nav ul li + li { margin-top: 2px; }
+    nav ul li a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid transparent; text-decoration: none; color: var(--muted); font-size: 13px; transition: color 0.1s, border-color 0.1s; }
+    nav ul li a:hover { color: var(--text); }
+    nav ul li a.active { color: var(--text); border-left-color: var(--coral); }
+    main { max-width: 740px; padding: 64px 64px 120px; }
+    .ch-header { margin-bottom: 64px; }
+    .ch-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--coral); letter-spacing: 0.08em; margin-bottom: 14px; }
+    .ch-header h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 12px; }
+    .ch-header p { color: var(--muted); font-size: 14px; max-width: 480px; line-height: 1.6; }
+    .concept { margin-bottom: 72px; scroll-margin-top: 40px; }
+    .concept h2 { font-size: 16px; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .concept h2 .num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .concept p { font-size: 14px; color: #AAAAAA; margin-bottom: 20px; line-height: 1.75; }
+    p code, li code { font-family: var(--mono); font-size: 12px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; }
+    .insight { border-left: 2px solid var(--coral); padding: 14px 0 14px 20px; margin: 24px 0; }
+    .insight-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--coral); text-transform: uppercase; margin-bottom: 10px; }
+    .insight ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .insight ul li { font-size: 13.5px; color: #AAAAAA; padding-left: 14px; position: relative; line-height: 1.6; }
+    .insight ul li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+    .insight ul li code { font-family: var(--mono); font-size: 11.5px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 4px; border-radius: 3px; }
+    .code-block { margin: 20px 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .code-top { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .code-filename { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .code-lang { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .code-block pre { margin: 0 !important; border-radius: 0 !important; }
+    .code-block pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 13px !important; line-height: 1.65 !important; padding: 18px 20px !important; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+    .compare-box { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .compare-label { padding: 6px 14px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .compare-label.a { color: var(--muted); }
+    .compare-label.b { color: var(--green); }
+    .compare-box pre { margin: 0 !important; }
+    .compare-box pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 12px !important; padding: 14px !important; line-height: 1.6 !important; }
+    .msg-box { border-left: 2px solid; padding: 14px 0 14px 20px; margin: 20px 0; }
+    .msg-box.success { border-color: var(--green); }
+    .msg-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .msg-box.success .msg-label { color: var(--green); }
+    .msg-box pre { margin: 0 !important; }
+    .msg-box pre code.hljs { background: transparent !important; font-family: var(--mono) !important; font-size: 12.5px !important; line-height: 1.6 !important; padding: 0 !important; color: #AAAAAA !important; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+    .footer-note { font-size: 12px; color: var(--muted); }
+    .footer-note a { color: var(--coral); text-decoration: none; }
+    #progress-bar { position: fixed; top: 0; left: 0; right: 0; height: 1px; background: var(--border); z-index: 100; }
+    #progress-fill { height: 100%; background: var(--coral); width: 0%; transition: width 0.08s linear; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { display: none; } main { padding: 40px 24px 80px; } .compare { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div class="layout">
+  <nav>
+    <a href="lesson-plan.html" class="nav-home">
+      <div class="nav-wordmark">learn-rust</div>
+      <div class="nav-sub">chapter 06 of 10</div>
+    </a>
+    <div class="nav-section-label">Contents</div>
+    <ul>
+      <li><a href="#option">Option&lt;T&gt;</a></li>
+      <li><a href="#combinators">Option combinators</a></li>
+      <li><a href="#result">Result&lt;T, E&gt;</a></li>
+      <li><a href="#question">? operator</a></li>
+      <li><a href="#turbofish">Turbofish ::<></a></li>
+      <li><a href="#exercise">Exercise: parse_line</a></li>
+      <li><a href="#output">Full output</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="ch-header">
+      <div class="ch-eyebrow">chapter 06</div>
+      <h1>Error Handling</h1>
+      <p>Errors are values in Rust — not exceptions. <code>Option&lt;T&gt;</code> replaces null. <code>Result&lt;T, E&gt;</code> replaces try/catch. The <code>?</code> operator gives you propagation ergonomics without hiding the failure path.</p>
+    </div>
+
+    <!-- 01 Option -->
+    <section class="concept" id="option">
+      <h2><span class="num">01</span> Option&lt;T&gt;</h2>
+      <p>Represents a value that may or may not exist. There is no <code>null</code> in Rust — every absent value is an explicit <code>None</code>. C++ analogy: <code>std::optional&lt;T&gt;</code>. Python analogy: returning <code>None</code>, but typed and enforced.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">Some / None</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let scores = vec![10u32, 40, 20, 30];
+
+let first = scores.get(0);   // Some(&10)
+let oob   = scores.get(99);  // None — no panic
+
+// pattern match — exhaustive, compiler forces you to handle both
+match first {
+    Some(v) => println!("first: {}", v),
+    None    => println!("no element"),
+}
+
+// if let — when you only care about Some
+if let Some(v) = scores.get(1) {
+    println!("second: {}", v);
+}
+
+// .copied() — Option<&T> → Option<T> for Copy types (integers, chars)
+let first: Option<u32> = scores.get(0).copied();  // Some(10)
+</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Python's <code>None</code> can silently propagate — you call a method on it and get <code>AttributeError</code> at runtime. Rust's <code>None</code> forces a decision at compile time.</li>
+          <li>C++'s <code>std::optional&lt;T&gt;</code> is the closest analogy — same idea, but Rust extends it with rich combinators and integrates it deeply into the language.</li>
+          <li><code>.copied()</code> is needed when working with <code>Vec::get()</code> because it returns <code>Option&lt;&T&gt;</code> — a reference inside an Option. <code>.copied()</code> dereferences to give you <code>Option&lt;T&gt;</code> for Copy types.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 Combinators -->
+    <section class="concept" id="combinators">
+      <h2><span class="num">02</span> Option combinators</h2>
+      <p>Transform and chain Options without match boilerplate. These are the same combinator pattern as iterator adapters — lazy, composable, expressive.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">map, and_then, unwrap_or, unwrap_or_else</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let first: Option<u32> = scores.get(0).copied();  // Some(10)
+let oob:   Option<u32> = scores.get(99).copied(); // None
+
+// .map() — transform Some, pass None through
+let doubled = first.map(|v| v * 2);   // Some(20)
+let nothing = oob.map(|v| v * 2);     // None
+
+// .unwrap_or(default) — extract or use fallback
+doubled.unwrap_or(0)   // 20
+nothing.unwrap_or(0)   // 0
+
+// .unwrap_or_else(|| ...) — lazy default, only evaluated if None
+oob.unwrap_or_else(|| scores.len() as u32 * 10)  // 40
+
+// .and_then() — chain: if Some, apply fn returning Option; if None, pass through
+// same as .map() but closure returns Option<T>, not T (flat-map)
+scores.get(0).copied()
+    .and_then(|v| if v > 5 { Some(v * 100) } else { None })  // Some(1000)
+
+// .unwrap() / .expect("msg") — panics if None
+// only use when you're CERTAIN it's Some
+scores.get(0).expect("must have at least one score")</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>.map()</code> vs <code>.and_then()</code>: if your closure returns <code>T</code>, use <code>map</code>. If it returns <code>Option&lt;T&gt;</code>, use <code>and_then</code> — otherwise you'd get <code>Option&lt;Option&lt;T&gt;&gt;</code>.</li>
+          <li>Prefer <code>.expect("descriptive message")</code> over <code>.unwrap()</code> — when it panics you'll know exactly what went wrong and where.</li>
+          <li><code>.unwrap_or_else()</code> over <code>.unwrap_or()</code> when the fallback is expensive to compute — the closure is only evaluated if the value is <code>None</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 Result -->
+    <section class="concept" id="result">
+      <h2><span class="num">03</span> Result&lt;T, E&gt;</h2>
+      <p>Represents an operation that can succeed (<code>Ok(value)</code>) or fail (<code>Err(error)</code>). Errors are values — not exceptions that fly invisibly up the call stack. Every function that can fail says so in its return type.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">Python — implicit, invisible</div>
+          <pre><code class="language-rust">// no indication in the signature
+// that this can fail
+def parse(s):
+    return int(s)  # throws ValueError
+                   # silently propagates
+                   # caller has no idea</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">Rust — explicit, visible</div>
+          <pre><code class="language-rust">// return type tells you it can fail
+fn parse(s: &str) -> Result<i32, _> {
+    s.parse()  // returns Ok or Err
+               // caller must handle it
+               // compiler enforces this
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">Result basics</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let good: Result<i32, _> = "42".parse();   // Ok(42)
+let bad:  Result<i32, _> = "abc".parse();  // Err(ParseIntError)
+
+// borrow before consuming — is_ok/is_err don't move
+good.is_ok()   // true
+bad.is_err()   // true
+
+// match — consumes the Result
+match good {
+    Ok(n)  => println!("got: {}", n),
+    Err(e) => println!("err: {}", e),
+}
+
+// combinators — same pattern as Option
+good.map(|n| n * 2)                        // Ok(84)
+bad.map_err(|e| format!("failed: {}", e)) // Err("failed: ...")
+good.unwrap_or(0)                          // 42
+bad.unwrap_or(0)                           // 0
+good.ok()                                  // Some(42) — discard error, get Option
+bad.ok()                                   // None</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>Result</code> is not <code>Copy</code> — using it in <code>match</code> or calling <code>.map()</code> moves it. Call <code>.is_ok()</code> / <code>.is_err()</code> first if you need to check before consuming, or rebind fresh variables.</li>
+          <li><code>.ok()</code> converts <code>Result&lt;T,E&gt;</code> to <code>Option&lt;T&gt;</code>, discarding the error. Useful when you don't care why it failed, only whether it did.</li>
+          <li>C++23's <code>std::expected&lt;T,E&gt;</code> is the equivalent. C++ before that had no standard way — you'd use exceptions or out-params or error codes.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 ? operator -->
+    <section class="concept" id="question">
+      <h2><span class="num">04</span> The ? operator</h2>
+      <p>Syntactic sugar for "if this is <code>Err</code> or <code>None</code>, return it immediately". Gives you Python-style propagation ergonomics while keeping failure paths visible in the type signature.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">what ? expands to</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// this:
+let x = some_result?;
+
+// expands to:
+let x = match some_result {
+    Ok(val)  => val,           // unwrap and continue
+    Err(e)   => return Err(e.into()),  // early return, converting error type
+};</code></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">chaining ? through multiple steps</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">fn parse_positive(s: &str) -> Result<u32, String> {
+    let n: i32 = s.trim().parse()
+        .map_err(|_| format!("'{}' is not a number", s))?;
+    //                                                   ^
+    //  if parse() fails: convert error to String, return Err early
+
+    if n < 0 {
+        return Err(format!("'{}' is negative", s));
+    }
+    Ok(n as u32)
+}
+
+fn sum_of_two(a: &str, b: &str) -> Result<u32, String> {
+    let x = parse_positive(a)?;  // returns early if a fails
+    let y = parse_positive(b)?;  // returns early if b fails
+    Ok(x + y)                    // only reached if both succeed
+}
+
+sum_of_two("10", "20")    // Ok(30)
+sum_of_two("10", "abc")   // Err("'abc' is not a number")
+sum_of_two("10", "-5")    // Err("'-5' is negative")</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>?</code> can only be used in functions that return <code>Result</code> or <code>Option</code>. Using it in <code>main()</code> requires <code>fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt;</code>.</li>
+          <li>The <code>.into()</code> inside the expansion converts error types automatically — so different error types can be propagated with <code>?</code> as long as the conversion is defined.</li>
+          <li>Python analogy: <code>raise</code> — but you opt in per call-site. C++ analogy: <code>throw</code> — but the function signature tells you it can fail.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 05 Turbofish -->
+    <section class="concept" id="turbofish">
+      <h2><span class="num">05</span> Turbofish ::<></h2>
+      <p>Tells the compiler which concrete type a generic function should produce when it can't infer it from context. Named because <code>::&lt;&gt;</code> looks like a fish.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">annotation vs turbofish</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// these three are equivalent
+let n: i32 = "42".parse().unwrap();       // annotation on binding
+let n = "42".parse::<i32>().unwrap();     // turbofish on call
+let n = "42".parse().unwrap() as i32;    // cast after (less idiomatic)
+
+// _ as wildcard — infer element type, specify container
+let v = iter.collect::<Vec<_>>();
+//                          ^  infer what goes inside
+
+// MUST use turbofish here — two valid collect() targets exist:
+//   Vec<Result<i32,_>>        keeps all results individually
+//   Result<Vec<i32>,_>        short-circuits on first Err
+iter.collect::<Result<Vec<i32>, _>>()</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Prefer annotation on binding: <code>let v: Vec&lt;i32&gt; = iter.collect();</code> — cleaner to read.</li>
+          <li>Use turbofish when there's no binding to annotate (returning directly, inside a chain).</li>
+          <li>Always use turbofish for <code>collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()</code> — the compiler can't guess between "Vec of Results" and "Result of Vec".</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 06 Exercise -->
+    <section class="concept" id="exercise">
+      <h2><span class="num">06</span> Exercise: parse_line</h2>
+      <p>The canonical competitive programming input pattern — parse a line of space-separated integers, failing fast on any bad token.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">solution</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">fn parse_line(s: &str) -> Result<Vec<i32>, ParseIntError> {
+    s.split_whitespace()
+        .map(|t| t.parse::<i32>())
+        .collect::<Result<Vec<i32>, _>>()
+}
+
+// collect() into Result<Vec<T>, E>:
+//   — if ALL tokens parse ok  → Ok(Vec of all values)
+//   — if ANY token fails      → Err on the first failure, rest discarded
+//
+// This is different from collect() into Vec<Result<i32,_>>
+// which would keep every result individually.</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Common typo: <code>parse::&lt;&gt;i32()</code> — the type must be <em>inside</em> the angle brackets: <code>parse::&lt;i32&gt;()</code>.</li>
+          <li>Empty string input (<code>""</code>) returns <code>Ok([])</code> — <code>split_whitespace</code> on an empty string yields zero tokens, so the collect produces an empty Vec. Guard against this if empty input is invalid for your problem.</li>
+          <li>In competitive programming, wrap your entire solution in a function returning <code>Result&lt;(), Box&lt;dyn Error&gt;&gt;</code> and use <code>?</code> everywhere — zero error boilerplate.</li>
+        </ul>
+      </div>
+    </section>
+
+    <hr />
+
+    <!-- Full output -->
+    <section class="concept" id="output">
+      <h2><span class="num">07</span> Full output</h2>
+
+      <div class="msg-box success">
+        <div class="msg-label">cargo run</div>
+        <pre><code>═══ Option Basics ═══
+first: 10
+second: 40
+first doubled:  20
+oob doubled:    0
+lazy fallback:  40
+and_then:       Some(1000)
+expect:         10
+
+═══ Result Basics ═══
+good parse: Ok(42)
+bad parse:  Err(ParseIntError { kind: InvalidDigit })
+good is_ok: true
+bad is_err: true
+parsed: 42
+doubled:    Ok(84)
+mapped err: Err("failed: invalid digit found in string")
+good or 0:  42
+bad or 0:   0
+ok():       Some(42) None
+
+═══ ? Operator ═══
+Ok(30)
+Err("'abc' is not a number")
+Err("'-5' is negative")
+
+═══ Input Parser ═══
+  "3 1 4 1 5 9" → [3, 1, 4, 1, 5, 9]
+  "10 20 30" → [10, 20, 30]
+  "1 two 3" → Err(invalid digit found in string)
+  "" → []</code></pre>
+      </div>
+    </section>
+
+    <hr />
+    <p class="footer-note">
+      Next: <a href="chapter-07.html">Chapter 07 — Lifetimes &amp; References</a> &nbsp;·&nbsp;
+      <a href="lesson-plan.html">all chapters</a>
+    </p>
+  </main>
+</div>
+
+<script>
+  const fill = document.getElementById('progress-fill');
+  window.addEventListener('scroll', () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (window.scrollY / max * 100) + '%';
+  });
+  const links = document.querySelectorAll('nav a[href^="#"]');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section.concept').forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

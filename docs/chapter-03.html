@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 03 — Traits & Generics</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    :root {
+      --bg:      #1A1A1A;
+      --surface: #202020;
+      --border:  #2A2A2A;
+      --text:    #E8E8E8;
+      --muted:   #555555;
+      --coral:   #E06B69;
+      --green:   #4ADE80;
+      --font:    'Inter', system-ui, sans-serif;
+      --mono:    'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; font-size: 15px; }
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    nav { border-right: 1px solid var(--border); padding: 40px 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .nav-home { display: block; text-decoration: none; margin-bottom: 36px; }
+    .nav-wordmark { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--coral); }
+    .nav-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .nav-section-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    nav ul { list-style: none; }
+    nav ul li + li { margin-top: 2px; }
+    nav ul li a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid transparent; text-decoration: none; color: var(--muted); font-size: 13px; transition: color 0.1s, border-color 0.1s; }
+    nav ul li a:hover { color: var(--text); }
+    nav ul li a.active { color: var(--text); border-left-color: var(--coral); }
+    main { max-width: 740px; padding: 64px 64px 120px; }
+    .ch-header { margin-bottom: 64px; }
+    .ch-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--coral); letter-spacing: 0.08em; margin-bottom: 14px; }
+    .ch-header h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 12px; }
+    .ch-header p { color: var(--muted); font-size: 14px; max-width: 480px; line-height: 1.6; }
+    .concept { margin-bottom: 72px; scroll-margin-top: 40px; }
+    .concept h2 { font-size: 16px; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .concept h2 .num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .concept p { font-size: 14px; color: #AAAAAA; margin-bottom: 20px; line-height: 1.75; }
+    p code, li code { font-family: var(--mono); font-size: 12px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; }
+    .insight { border-left: 2px solid var(--coral); padding: 14px 0 14px 20px; margin: 24px 0; }
+    .insight-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--coral); text-transform: uppercase; margin-bottom: 10px; }
+    .insight ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .insight ul li { font-size: 13.5px; color: #AAAAAA; padding-left: 14px; position: relative; line-height: 1.6; }
+    .insight ul li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+    .insight ul li code { font-family: var(--mono); font-size: 11.5px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 4px; border-radius: 3px; }
+    .code-block { margin: 20px 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .code-top { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .code-filename { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .code-lang { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .code-block pre { margin: 0 !important; border-radius: 0 !important; }
+    .code-block pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 13px !important; line-height: 1.65 !important; padding: 18px 20px !important; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+    .compare-box { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .compare-label { padding: 6px 14px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .compare-label.a { color: var(--muted); }
+    .compare-label.b { color: var(--green); }
+    .compare-box pre { margin: 0 !important; }
+    .compare-box pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 12px !important; padding: 14px !important; line-height: 1.6 !important; }
+    .msg-box { border-left: 2px solid; padding: 14px 0 14px 20px; margin: 20px 0; }
+    .msg-box.success { border-color: var(--green); }
+    .msg-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .msg-box.success .msg-label { color: var(--green); }
+    .msg-box pre { margin: 0 !important; }
+    .msg-box pre code.hljs { background: transparent !important; font-family: var(--mono) !important; font-size: 12.5px !important; line-height: 1.6 !important; padding: 0 !important; color: #AAAAAA !important; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+    .footer-note { font-size: 12px; color: var(--muted); }
+    .footer-note a { color: var(--coral); text-decoration: none; }
+    #progress-bar { position: fixed; top: 0; left: 0; right: 0; height: 1px; background: var(--border); z-index: 100; }
+    #progress-fill { height: 100%; background: var(--coral); width: 0%; transition: width 0.08s linear; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { display: none; } main { padding: 40px 24px 80px; } .compare { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div class="layout">
+  <nav>
+    <a href="lesson-plan.html" class="nav-home">
+      <div class="nav-wordmark">learn-rust</div>
+      <div class="nav-sub">chapter 03 of 10</div>
+    </a>
+    <div class="nav-section-label">Contents</div>
+    <ul>
+      <li><a href="#traits">Traits</a></li>
+      <li><a href="#defaults">Default implementations</a></li>
+      <li><a href="#stdlib-traits">std traits: Display & Debug</a></li>
+      <li><a href="#derive">derive macro</a></li>
+      <li><a href="#generics">Generics &lt;T&gt;</a></li>
+      <li><a href="#bounds">Trait bounds</a></li>
+      <li><a href="#impl-trait">impl Trait syntax</a></li>
+      <li><a href="#output">Full output</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="ch-header">
+      <div class="ch-eyebrow">chapter 03</div>
+      <h1>Traits &amp; Generics</h1>
+      <p>Polymorphism without inheritance. One function that works on any type — resolved at compile time with zero runtime cost.</p>
+    </div>
+
+    <!-- 01 Traits -->
+    <section class="concept" id="traits">
+      <h2><span class="num">01</span> Traits</h2>
+      <p>A trait declares a set of method signatures. Any type that <code>impl</code>s the trait must provide those methods. The compiler checks this — there is no runtime polymorphism unless you opt into it with <code>dyn Trait</code>.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">defining and implementing a trait</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// Define — just signatures, no implementation
+trait Summary {
+    fn summarize(&self) -> String;
+}
+
+// Implement for a concrete type
+impl Summary for Game {
+    fn summarize(&self) -> String {
+        format!("{}/{} attempts", self.attempts, self.max_attempts)
+    }
+}
+
+// Now you can call it:
+game.summarize();   // works because Game: Summary</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>In C++ terms: traits ≈ pure virtual interfaces, but resolved at compile time — no vtable overhead unless you use <code>dyn Trait</code>.</li>
+          <li>In Python terms: traits ≈ enforced duck typing — the compiler verifies the contract before your code runs.</li>
+          <li>You can implement a trait for any type — including types you didn't write (as long as either the trait or the type is from your crate).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 Defaults -->
+    <section class="concept" id="defaults">
+      <h2><span class="num">02</span> Default implementations</h2>
+      <p>Trait methods can have a default body. Types can use it as-is or override it. This lets you provide useful behaviour for free while still allowing customisation.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">default method body</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">trait Summary {
+    fn summarize(&self) -> String;  // required — no default
+
+    // default — calls summarize() which the type must provide
+    fn label(&self) -> String {
+        format!("[ {} ]", self.summarize())
+    }
+}
+
+impl Summary for Game {
+    fn summarize(&self) -> String { /* ... */ }
+    // label() not implemented — uses the default above
+}
+
+game.label();   // "[ 0/7 attempts, last guess: none ]"</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Default implementations can call other methods in the same trait — even required ones. The contract guarantees they'll exist.</li>
+          <li>This is how Rust's standard library provides rich APIs: implement one or two core methods, get dozens of derived methods for free.</li>
+          <li>Example: implement <code>Iterator::next()</code> and you get <code>map</code>, <code>filter</code>, <code>fold</code>, <code>enumerate</code>, and 70+ more methods automatically.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 std traits -->
+    <section class="concept" id="stdlib-traits">
+      <h2><span class="num">03</span> Standard library traits: Display &amp; Debug</h2>
+      <p>The standard library defines traits that hook into language features. <code>Display</code> powers <code>{}</code>. <code>Debug</code> powers <code>{:?}</code>. Implement them and your types work seamlessly with <code>println!</code>.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">implementing Display for GuessResult</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">use std::fmt;
+
+impl fmt::Display for GuessResult {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let msg = match self {
+            GuessResult::TooLow           => "Too low!".to_string(),
+            GuessResult::TooHigh          => "Too high!".to_string(),
+            GuessResult::Correct(n)       => format!("Correct in {}!", n),
+            GuessResult::GameOver(secret) => format!("Answer: {}", secret),
+        };
+        write!(f, "{}", msg)  // write! into the formatter
+    }
+}
+
+// Now this works:
+let result = game.guess(50);
+println!("{}", result);   // "Too high!" — no manual match needed</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>write!(f, ...)</code> is like <code>println!</code> but targets a formatter instead of stdout. The <code>fmt::Result</code> return signals success or failure.</li>
+          <li><code>Display</code> is for end-user output (<code>{}</code>). <code>Debug</code> is for developer inspection (<code>{:?}</code> / <code>{:#?}</code>). Prefer <code>derive(Debug)</code> — implement <code>Display</code> manually only when output format matters.</li>
+          <li>Other std traits that hook into syntax: <code>Add</code> → <code>+</code>, <code>Index</code> → <code>[]</code>, <code>Drop</code> → destructor, <code>Iterator</code> → <code>for</code> loops.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 derive -->
+    <section class="concept" id="derive">
+      <h2><span class="num">04</span> The derive macro</h2>
+      <p>For traits with mechanical implementations (field-by-field), the compiler can generate the <code>impl</code> for you. This covers almost everything you need for day-to-day development.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">common derives</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">#[derive(Debug, Clone, PartialEq)]
+enum GuessResult { TooLow, TooHigh, Correct(u32), GameOver(u32) }
+
+#[derive(Debug)]
+struct Game { /* fields */ }
+
+// What you get:
+println!("{:?}", result);       // Debug: GuessResult::TooLow
+println!("{:#?}", game);        // Debug pretty-print (with indentation)
+let r2 = result.clone();        // Clone: deep copy
+result == GuessResult::TooLow   // PartialEq: value comparison</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Common derives: <code>Debug</code>, <code>Clone</code>, <code>Copy</code>, <code>PartialEq</code>, <code>Eq</code>, <code>PartialOrd</code>, <code>Ord</code>, <code>Hash</code>, <code>Default</code>.</li>
+          <li>For CP: <code>#[derive(PartialEq, Eq, PartialOrd, Ord, Hash)]</code> on custom types lets them work in <code>BTreeMap</code>, <code>HashSet</code>, sorting — covered in Chapter 04.</li>
+          <li><code>Copy</code> vs <code>Clone</code>: <code>Copy</code> is implicit bit-copy (for cheap types like <code>u32</code>). <code>Clone</code> is explicit (<code>.clone()</code>) for heap-allocated types.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 05 Generics -->
+    <section class="concept" id="generics">
+      <h2><span class="num">05</span> Generics &lt;T&gt;</h2>
+      <p>Write one function that works on any type. The compiler generates a concrete version for each type you actually use — called <strong>monomorphisation</strong>. No boxing, no vtable, no runtime cost.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">generic function</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// T is a type parameter — placeholder for any concrete type
+fn largest<T: PartialOrd>(list: &[T]) -> &T {
+    let mut biggest = &list[0];
+    for item in list {
+        if item > biggest {   // works only because T: PartialOrd
+            biggest = item;
+        }
+    }
+    biggest
+}
+
+// Same function, different concrete types — zero extra code:
+largest(&[34u32, 78, 12, 91]);   // → &91u32
+largest(&['z', 'a', 'm', 'b']);  // → &'z'</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><strong>Monomorphisation</strong>: the compiler copies the function body and substitutes the real type for <code>T</code> at each call site. Result: performance identical to hand-written code for each type.</li>
+          <li>Contrast with Java generics (type erasure — one version, slower) or Python (no types — duck typed at runtime).</li>
+          <li>Without a bound like <code>PartialOrd</code>, you can't call <em>any</em> methods on <code>T</code> — the compiler has no idea what <code>T</code> supports. Bounds are how you unlock capability.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 06 Bounds -->
+    <section class="concept" id="bounds">
+      <h2><span class="num">06</span> Trait bounds</h2>
+      <p>Bounds constrain what <code>T</code> can be. Two syntaxes — inline and <code>where</code> clause. Use <code>where</code> when bounds get long.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">inline bounds</div>
+          <pre><code class="language-rust">fn print_largest<T: PartialOrd + fmt::Display>(
+    list: &[T]
+) {
+    println!("{}", largest(list));
+}
+
+// Multiple bounds with +
+// Reads: T must implement
+// both PartialOrd AND Display</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">where clause — cleaner</div>
+          <pre><code class="language-rust">fn print_largest<T>(list: &[T])
+where
+    T: PartialOrd + fmt::Display,
+{
+    println!("{}", largest(list));
+}
+
+// Preferred when bounds are long
+// or there are multiple type params</code></pre>
+        </div>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>For CP sorting: <code>T: Ord</code> (total order, needed by <code>sort()</code>) vs <code>T: PartialOrd</code> (partial order, used by <code>sort_by()</code>). Floats are only <code>PartialOrd</code> because <code>NaN != NaN</code>.</li>
+          <li>Multiple type params: <code>fn zip&lt;A, B&gt;(a: &[A], b: &[B]) where A: Clone, B: Clone</code> — each param gets its own bounds.</li>
+          <li>Blanket implementations: <code>impl&lt;T: Display&gt; MyTrait for T</code> — implement your trait for <em>every type that implements Display</em>. This is how <code>ToString</code> is implemented for all <code>Display</code> types in std.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 07 impl Trait -->
+    <section class="concept" id="impl-trait">
+      <h2><span class="num">07</span> impl Trait syntax</h2>
+      <p>A shorthand for "some type that implements this trait" — no need to name a type parameter when you just need to accept or return a trait implementor.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">generic with bound</div>
+          <pre><code class="language-rust">fn print_summary<T: Summary>(item: &T) {
+    println!("{}", item.summarize());
+}
+// T is named, can be used
+// multiple times in signature</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">impl Trait — simpler</div>
+          <pre><code class="language-rust">fn print_summary(item: &impl Summary) {
+    println!("{}", item.summarize());
+}
+// No type parameter needed
+// Cleaner for simple cases</code></pre>
+        </div>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Use <code>impl Trait</code> in argument position when you have one parameter and one bound — it's cleaner. Use named generics when you need to reference <code>T</code> multiple times.</li>
+          <li><code>impl Trait</code> in <em>return position</em>: <code>fn make_thing() -> impl Summary</code> — tells callers "you'll get something that implements Summary" without revealing the concrete type. Used heavily with closures and iterators.</li>
+          <li><code>dyn Trait</code> (not covered here) is the dynamic dispatch version — actual vtable, runtime polymorphism. Use when you need to mix different concrete types in a collection.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 08 Output -->
+    <section class="concept" id="output">
+      <h2><span class="num">08</span> Full output</h2>
+
+      <div class="msg-box success">
+        <div class="msg-label">cargo run</div>
+        <pre><code class="language-plaintext">Guess a number (1–100). 7 attempts.
+Initial state: Game {
+    secret: 35,
+    attempts: 0,
+    max_attempts: 7,
+    last_guess: None,
+}
+Highest score: 91
+Last char alphabetically: z
+Summary: 0/7 attempts, last guess: none
+Label:   [ 0/7 attempts, last guess: none ]
+Too high!
+Status: 1/7 attempts, last guess: 50</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">what each line proves</div>
+        <ul>
+          <li><code>Initial state: Game { ... }</code> — <code>#[derive(Debug)]</code> gives struct pretty-printing for free.</li>
+          <li><code>Highest score: 91</code> and <code>Last char alphabetically: z</code> — one generic function, two concrete types, zero extra code.</li>
+          <li><code>Summary: ...</code> and <code>Label: [ ... ]</code> — custom trait with default method implementation.</li>
+          <li><code>Too high!</code> — <code>Display</code> on <code>GuessResult</code>; <code>println!("{}", result)</code> just works.</li>
+        </ul>
+      </div>
+    </section>
+
+    <hr />
+    <p class="footer-note">
+      <a href="lesson-plan.html">← curriculum</a> &nbsp;·&nbsp;
+      <a href="chapter-02.html">← ch 02</a> &nbsp;·&nbsp;
+      next: Chapter 04 — Collections
+    </p>
+  </main>
+</div>
+
+<script>
+  window.addEventListener('scroll', () => {
+    const d = document.documentElement;
+    document.getElementById('progress-fill').style.width =
+      (d.scrollTop / (d.scrollHeight - d.clientHeight) * 100) + '%';
+  });
+  document.querySelectorAll('.concept').forEach(s =>
+    new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          document.querySelectorAll('nav ul li a').forEach(l => l.classList.remove('active'));
+          const a = document.querySelector(`nav a[href="#${e.target.id}"]`);
+          if (a) a.classList.add('active');
+        }
+      });
+    }, { threshold: 0.4 }).observe(s)
+  );
+</script>
+</body>
+</html>

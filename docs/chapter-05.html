@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 05 — Iterators &amp; Closures</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    :root {
+      --bg:      #1A1A1A;
+      --surface: #202020;
+      --border:  #2A2A2A;
+      --text:    #E8E8E8;
+      --muted:   #555555;
+      --coral:   #E06B69;
+      --green:   #4ADE80;
+      --font:    'Inter', system-ui, sans-serif;
+      --mono:    'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; font-size: 15px; }
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    nav { border-right: 1px solid var(--border); padding: 40px 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .nav-home { display: block; text-decoration: none; margin-bottom: 36px; }
+    .nav-wordmark { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--coral); }
+    .nav-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .nav-section-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    nav ul { list-style: none; }
+    nav ul li + li { margin-top: 2px; }
+    nav ul li a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid transparent; text-decoration: none; color: var(--muted); font-size: 13px; transition: color 0.1s, border-color 0.1s; }
+    nav ul li a:hover { color: var(--text); }
+    nav ul li a.active { color: var(--text); border-left-color: var(--coral); }
+    main { max-width: 740px; padding: 64px 64px 120px; }
+    .ch-header { margin-bottom: 64px; }
+    .ch-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--coral); letter-spacing: 0.08em; margin-bottom: 14px; }
+    .ch-header h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 12px; }
+    .ch-header p { color: var(--muted); font-size: 14px; max-width: 480px; line-height: 1.6; }
+    .concept { margin-bottom: 72px; scroll-margin-top: 40px; }
+    .concept h2 { font-size: 16px; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .concept h2 .num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .concept p { font-size: 14px; color: #AAAAAA; margin-bottom: 20px; line-height: 1.75; }
+    p code, li code { font-family: var(--mono); font-size: 12px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; }
+    .insight { border-left: 2px solid var(--coral); padding: 14px 0 14px 20px; margin: 24px 0; }
+    .insight-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--coral); text-transform: uppercase; margin-bottom: 10px; }
+    .insight ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .insight ul li { font-size: 13.5px; color: #AAAAAA; padding-left: 14px; position: relative; line-height: 1.6; }
+    .insight ul li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+    .insight ul li code { font-family: var(--mono); font-size: 11.5px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 4px; border-radius: 3px; }
+    .code-block { margin: 20px 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .code-top { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .code-filename { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .code-lang { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .code-block pre { margin: 0 !important; border-radius: 0 !important; }
+    .code-block pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 13px !important; line-height: 1.65 !important; padding: 18px 20px !important; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+    .compare-box { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .compare-label { padding: 6px 14px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .compare-label.a { color: var(--muted); }
+    .compare-label.b { color: var(--green); }
+    .compare-box pre { margin: 0 !important; }
+    .compare-box pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 12px !important; padding: 14px !important; line-height: 1.6 !important; }
+    .msg-box { border-left: 2px solid; padding: 14px 0 14px 20px; margin: 20px 0; }
+    .msg-box.success { border-color: var(--green); }
+    .msg-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .msg-box.success .msg-label { color: var(--green); }
+    .msg-box pre { margin: 0 !important; }
+    .msg-box pre code.hljs { background: transparent !important; font-family: var(--mono) !important; font-size: 12.5px !important; line-height: 1.6 !important; padding: 0 !important; color: #AAAAAA !important; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+    .footer-note { font-size: 12px; color: var(--muted); }
+    .footer-note a { color: var(--coral); text-decoration: none; }
+    #progress-bar { position: fixed; top: 0; left: 0; right: 0; height: 1px; background: var(--border); z-index: 100; }
+    #progress-fill { height: 100%; background: var(--coral); width: 0%; transition: width 0.08s linear; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { display: none; } main { padding: 40px 24px 80px; } .compare { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div class="layout">
+  <nav>
+    <a href="lesson-plan.html" class="nav-home">
+      <div class="nav-wordmark">learn-rust</div>
+      <div class="nav-sub">chapter 05 of 10</div>
+    </a>
+    <div class="nav-section-label">Contents</div>
+    <ul>
+      <li><a href="#ownership">iter / iter_mut / into_iter</a></li>
+      <li><a href="#closures">Closures</a></li>
+      <li><a href="#lazy">Lazy chains</a></li>
+      <li><a href="#collect">collect()</a></li>
+      <li><a href="#sort">sort_by &amp; sort_by_key</a></li>
+      <li><a href="#exercise">Exercise: top_n</a></li>
+      <li><a href="#output">Full output</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="ch-header">
+      <div class="ch-eyebrow">chapter 05</div>
+      <h1>Iterators &amp; Closures</h1>
+      <p>Rust's iterator model is lazy — chains describe work, consumers trigger it. One pass, one allocation. Combined with closures, this replaces most explicit loops.</p>
+    </div>
+
+    <!-- 01 Ownership -->
+    <section class="concept" id="ownership">
+      <h2><span class="num">01</span> iter / iter_mut / into_iter</h2>
+      <p>Three methods, three ownership intentions. The method you pick determines what happens to the collection and what type each element has inside the chain.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">ownership comparison</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let words = vec!["alpha", "beta", "gamma"];
+
+// iter() — borrows. Collection alive after.
+for w in words.iter() { print!("{} ", w); }
+println!("{:?}", words);  // still works
+
+// into_iter() — moves each element out. Collection gone.
+let nums = vec![1u32, 2, 3];
+for n in nums.into_iter() { print!("{} ", n); }
+// println!("{:?}", nums);  // ERROR — nums moved
+
+// iter_mut() — modify elements in place
+let mut scores = vec![10, 20, 30];
+for s in scores.iter_mut() { *s *= 2; }
+println!("{:?}", scores);  // [20, 40, 60]</code></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">for-loop sugar</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">for x in &v      { }   // iter()      — borrows
+for x in &mut v  { }   // iter_mut()  — mutable borrow
+for x in v       { }   // into_iter() — moves</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><strong>Need collection after?</strong> → <code>iter()</code> / <code>&v</code></li>
+          <li><strong>Modify in place?</strong> → <code>iter_mut()</code> / <code>&mut v</code></li>
+          <li><strong>Done with it, transforming?</strong> → <code>into_iter()</code> / <code>v</code></li>
+          <li>Moving into a thread always requires <code>into_iter()</code> or <code>move</code> — threads need ownership, can't borrow across thread boundaries.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 Closures -->
+    <section class="concept" id="closures">
+      <h2><span class="num">02</span> Closures</h2>
+      <p>Anonymous functions that can capture variables from their enclosing scope. A plain <code>fn</code> cannot capture — closures can. Syntax: <code>|params| expression</code>.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">capture modes</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// Capture by & (Fn) — reads captured var, callable many times
+let base = 10;
+let add_base = |x| x + base;
+println!("{}", add_base(5));  // 15
+println!("{}", base);         // base still alive
+
+// Capture by &mut (FnMut) — modifies captured var
+let mut count = 0;
+let mut inc = || { count += 1; count };
+println!("{}", inc());  // 1
+println!("{}", inc());  // 2
+drop(inc);              // release the &mut borrow
+println!("{}", count);  // 2
+
+// Capture by move — takes ownership (required for threads)
+let name = String::from("Giri");
+let greet = move || println!("Hello, {}!", name);  // name moved in
+greet();
+// println!("{}", name);  // ERROR — name was moved</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>The compiler picks the weakest capture mode that works — <code>Fn</code> → <code>FnMut</code> → <code>FnOnce</code>. You rarely annotate these yourself; you'll see them in error messages.</li>
+          <li><code>FnOnce</code> means the closure can only be called once — it consumes something it captured. <code>move</code> closures are <code>FnOnce</code> if they consume the moved value inside.</li>
+          <li>The <code>move</code> keyword forces ownership transfer regardless of what the closure actually does with the value — useful for threads even if you only read.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 Lazy chains -->
+    <section class="concept" id="lazy">
+      <h2><span class="num">03</span> Lazy chains</h2>
+      <p>Iterator adapters return a new iterator — they build a description of work. Nothing executes until a consumer pulls values. This means one pass through the data, regardless of how many adapters are chained.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">common adapters (lazy)</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let nums = vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+// filter + map — one pass, not two
+let even_squares: Vec<i32> = nums.iter()
+    .filter(|&&x| x % 2 == 0)
+    .map(|&x| x * x)
+    .collect();
+// [4, 16, 36, 64, 100]
+
+// enumerate — yields (index, value) pairs
+let indexed: Vec<String> = nums.iter()
+    .take(3)
+    .enumerate()
+    .map(|(i, val)| format!("[{}]={}", i, val))
+    .collect();
+// ["[0]=1", "[1]=2", "[2]=3"]
+
+// zip — pair two iterators
+let keys   = vec!["a", "b", "c"];
+let values = vec![1u32, 2, 3];
+let map: HashMap<&str, u32> = keys.iter().copied()
+    .zip(values.iter().copied())
+    .collect();</code></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">common consumers (trigger execution)</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">nums.iter().sum::<i32>()                     // 55
+nums.iter().product::<i32>()                 // 3628800
+nums.iter().count()                          // 10
+nums.iter().any(|&x| x > 9)                 // true  — short-circuits
+nums.iter().all(|&x| x > 0)                 // true  — short-circuits
+nums.iter().max()                            // Some(10)
+nums.iter().fold(0, |acc, &x| acc + x)      // 55 — generalised reduce
+nums.iter().for_each(|&x| print!("{} ", x)) // like for loop, no collect</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>JS <code>.map().filter()</code> allocates a new array after each step — two passes, two allocations. Rust does one pass, one allocation at <code>collect()</code>.</li>
+          <li>Python generators are the closest analogy — lazy until <code>list()</code> materialises them.</li>
+          <li><code>take(n)</code> makes infinite iterators safe: <code>(0..).filter(|x| x % 2 == 0).take(5)</code> yields only 5 even numbers from an infinite range.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 collect -->
+    <section class="concept" id="collect">
+      <h2><span class="num">04</span> collect()</h2>
+      <p>The trigger — pulls all values from a lazy chain and materialises them into a concrete collection. The type annotation tells it what to build.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">collect into different types</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let v: Vec<i32>             = iter.collect();
+let set: HashSet<i32>       = iter.collect();       // deduplicates
+let map: HashMap<&str, i32> = pairs.collect();      // needs (k, v) pairs
+let s: String               = chars.collect();
+// Result<Vec<T>, E> — if any element is Err, whole collect is Err
+let parsed: Result<Vec<i32>, _> = strs.iter()
+    .map(|s| s.parse::<i32>())
+    .collect();</code></pre>
+      </div>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">wrong — collect inside map</div>
+          <pre><code class="language-rust">// collect() on a single String
+// — wrong level, wrong type
+.map(|(name, _)| {
+    name.to_string().collect()
+})</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">correct — collect terminates chain</div>
+          <pre><code class="language-rust">// collect() gathers ALL elements
+// after the full chain is built
+.map(|(name, _)| name.to_string())
+.collect()</code></pre>
+        </div>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>map</code> sees one element at a time. <code>collect</code> sees the whole stream. They operate at different levels — <code>collect</code> can never live inside a <code>map</code> closure.</li>
+          <li>Python: <code>list()</code> is <code>collect()</code>. List comprehension <code>[x for x in v]</code> is eager collect inline.</li>
+          <li>C++20: <code>| std::ranges::to&lt;std::vector&gt;()</code> is the equivalent — Rust had ergonomic collect from day one.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 05 sort_by -->
+    <section class="concept" id="sort">
+      <h2><span class="num">05</span> sort_by &amp; sort_by_key</h2>
+      <p><code>sort_by</code> sorts in place and returns <code>()</code> — it cannot be chained. The closure receives <code>&amp;Element</code> references for both arguments.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">sort variants</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// sort_by — full control, closure gets (&T, &T) -> Ordering
+nums.sort_by(|a, b| a.cmp(b));   // ascending
+nums.sort_by(|a, b| b.cmp(a));   // descending — swap a and b
+
+// sort_by_key — extract one field to sort on (cleaner for tuples/structs)
+players.sort_by_key(|&(_, score)| score);            // ascending
+players.sort_by_key(|&(_, score)| Reverse(score));   // descending
+
+// multi-key sort — .then() falls through when Equal
+players.sort_by(|a, b| {
+    b.1.cmp(&a.1)             // score descending
+       .then(b.2.cmp(&a.2))  // then level descending (if tied)
+       .then(a.0.cmp(b.0))   // then name ascending (if both tied)
+});</code></pre>
+      </div>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">wrong — chaining off sort_by</div>
+          <pre><code class="language-rust">// sort_by returns () — can't chain
+entries.sort_by(|a, b| b.1.cmp(&a.1))
+       .iter()  // ERROR: () has no iter()</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">correct — two statements</div>
+          <pre><code class="language-rust">// sort mutates in place, then iterate
+entries.sort_by(|a, b| b.1.cmp(&a.1));
+entries.iter().take(n)...</code></pre>
+        </div>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>All in-place methods return <code>()</code>: <code>sort</code>, <code>sort_by</code>, <code>reverse</code>, <code>push</code>, <code>dedup</code>, <code>retain</code>. Never chain off them.</li>
+          <li><code>.then_with(|| ...)</code> is the lazy version of <code>.then()</code> — the secondary closure is only evaluated when the first comparison is <code>Equal</code>. Prefer it when the secondary comparison is expensive.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 06 Exercise -->
+    <section class="concept" id="exercise">
+      <h2><span class="num">06</span> Exercise: top_n</h2>
+      <p>Sort a leaderboard by score descending, return the top <code>n</code> names. Combines <code>sort_by</code>, <code>iter()</code>, <code>take()</code>, <code>map()</code>, and <code>collect()</code>.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">solution</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">fn top_n(entries: &mut Vec<(&str, u32)>, n: usize) -> Vec<String> {
+    entries.sort_by(|a, b| b.1.cmp(&a.1));  // sort in place, descending
+    entries.iter()
+        .take(n)
+        .map(|(name, _)| name.to_string())
+        .collect()
+}
+
+// top_n(&mut entries, 3) → ["Eve", "Alice", "Carol"]</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li><code>iter()</code> not <code>into_iter()</code> — the caller passed <code>&amp;mut Vec</code>, so we don't own it and can't move elements out.</li>
+          <li>The Option B approach (BTreeMap score→name) has a bug: duplicate scores silently overwrite each other. Always think about duplicates before choosing a map-based sort.</li>
+        </ul>
+      </div>
+    </section>
+
+    <hr />
+
+    <!-- Full output -->
+    <section class="concept" id="output">
+      <h2><span class="num">07</span> Full output</h2>
+
+      <div class="msg-box success">
+        <div class="msg-label">cargo run</div>
+        <pre><code>═══ Iterator Ownership ═══
+alpha beta gamma delta
+still own words: ["alpha", "beta", "gamma", "delta"]
+1 2 3 4 5
+doubled: [20, 40, 60, 80]
+
+═══ Closures ═══
+5 + base = 15
+base still: 10
+count: 1
+count: 2
+count: 3
+final count: 3
+Hello, Giri!
+Hello, Giri!
+
+═══ Lazy Chains ═══
+even squares:  [4, 16, 36, 64, 100]
+sum 1..=10:    55
+indexed:       ["[0]=1", "[1]=2", "[2]=3"]
+zipped map:    {"b": 2, "c": 3, "a": 1}
+5! =           120
+has even:      true
+all positive:  true
+
+═══ Top-N Leaderboard ═══
+top 3: ["Eve", "Alice", "Carol"]</code></pre>
+      </div>
+    </section>
+
+    <hr />
+    <p class="footer-note">
+      Next: <a href="chapter-06.html">Chapter 06 — Error Handling: Result, Option, ?</a> &nbsp;·&nbsp;
+      <a href="lesson-plan.html">all chapters</a>
+    </p>
+  </main>
+</div>
+
+<script>
+  const fill = document.getElementById('progress-fill');
+  window.addEventListener('scroll', () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (window.scrollY / max * 100) + '%';
+  });
+  const links = document.querySelectorAll('nav a[href^="#"]');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section.concept').forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

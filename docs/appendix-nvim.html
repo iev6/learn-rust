@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Appendix A — Rust in Neovim</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    :root {
+      --bg:      #1A1A1A;
+      --surface: #202020;
+      --border:  #2A2A2A;
+      --text:    #E8E8E8;
+      --muted:   #555555;
+      --coral:   #E06B69;
+      --green:   #4ADE80;
+      --blue:    #60A5FA;
+      --font:    'Inter', system-ui, sans-serif;
+      --mono:    'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; font-size: 15px; }
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    nav { border-right: 1px solid var(--border); padding: 40px 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .nav-home { display: block; text-decoration: none; margin-bottom: 36px; }
+    .nav-wordmark { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--coral); }
+    .nav-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .nav-section-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    nav ul { list-style: none; }
+    nav ul li + li { margin-top: 2px; }
+    nav ul li a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid transparent; text-decoration: none; color: var(--muted); font-size: 13px; transition: color 0.1s, border-color 0.1s; }
+    nav ul li a:hover { color: var(--text); }
+    nav ul li a.active { color: var(--text); border-left-color: var(--coral); }
+    main { max-width: 740px; padding: 64px 64px 120px; }
+    .ch-header { margin-bottom: 64px; }
+    .ch-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--blue); letter-spacing: 0.08em; margin-bottom: 14px; }
+    .ch-header h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 12px; }
+    .ch-header p { color: var(--muted); font-size: 14px; max-width: 480px; line-height: 1.6; }
+    .concept { margin-bottom: 72px; scroll-margin-top: 40px; }
+    .concept h2 { font-size: 16px; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .concept h2 .num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .concept p { font-size: 14px; color: #AAAAAA; margin-bottom: 20px; line-height: 1.75; }
+    p code, li code, td code { font-family: var(--mono); font-size: 12px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; }
+    .insight { border-left: 2px solid var(--blue); padding: 14px 0 14px 20px; margin: 24px 0; }
+    .insight-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--blue); text-transform: uppercase; margin-bottom: 10px; }
+    .insight ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .insight ul li { font-size: 13.5px; color: #AAAAAA; padding-left: 14px; position: relative; line-height: 1.6; }
+    .insight ul li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+    .insight ul li code { font-family: var(--mono); font-size: 11.5px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 4px; border-radius: 3px; }
+    .code-block { margin: 20px 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .code-top { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .code-filename { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .code-lang { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .code-block pre { margin: 0 !important; border-radius: 0 !important; }
+    .code-block pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 13px !important; line-height: 1.65 !important; padding: 18px 20px !important; }
+    .keytable { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13.5px; }
+    .keytable th { text-align: left; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 0 0 10px; border-bottom: 1px solid var(--border); }
+    .keytable td { padding: 9px 0; border-bottom: 1px solid #1E1E1E; color: #AAAAAA; vertical-align: top; }
+    .keytable td:first-child { width: 180px; padding-right: 24px; }
+    .keytable td code { font-size: 12px; }
+    .keytable tr:last-child td { border-bottom: none; }
+    .keytable .section-row td { padding-top: 20px; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+    .msg-box { border-left: 2px solid; padding: 14px 0 14px 20px; margin: 20px 0; }
+    .msg-box.success { border-color: var(--green); }
+    .msg-box.info { border-color: var(--blue); }
+    .msg-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .msg-box.success .msg-label { color: var(--green); }
+    .msg-box.info .msg-label { color: var(--blue); }
+    .msg-box pre { margin: 0 !important; }
+    .msg-box pre code.hljs { background: transparent !important; font-family: var(--mono) !important; font-size: 12.5px !important; line-height: 1.6 !important; padding: 0 !important; color: #AAAAAA !important; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+    .footer-note { font-size: 12px; color: var(--muted); }
+    .footer-note a { color: var(--coral); text-decoration: none; }
+    #progress-bar { position: fixed; top: 0; left: 0; right: 0; height: 1px; background: var(--border); z-index: 100; }
+    #progress-fill { height: 100%; background: var(--blue); width: 0%; transition: width 0.08s linear; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { display: none; } main { padding: 40px 24px 80px; } }
+  </style>
+</head>
+<body>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div class="layout">
+  <nav>
+    <a href="lesson-plan.html" class="nav-home">
+      <div class="nav-wordmark">learn-rust</div>
+      <div class="nav-sub">appendix A</div>
+    </a>
+    <div class="nav-section-label">Contents</div>
+    <ul>
+      <li><a href="#stack">The stack</a></li>
+      <li><a href="#verify">Verify it works</a></li>
+      <li><a href="#completions">Completions</a></li>
+      <li><a href="#lsp">LSP keybindings</a></li>
+      <li><a href="#rustaceanvim">rustaceanvim extras</a></li>
+      <li><a href="#diagnostics">Diagnostics workflow</a></li>
+      <li><a href="#tips">Tips</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="ch-header">
+      <div class="ch-eyebrow">appendix A</div>
+      <h1>Rust in Neovim</h1>
+      <p>Your setup: LazyVim with <code>lang.rust</code> extra. This gives you rustaceanvim, Mason, nvim-cmp, and Treesitter — all pre-configured. You just need to know the keys.</p>
+    </div>
+
+    <!-- 01 Stack -->
+    <section class="concept" id="stack">
+      <h2><span class="num">01</span> The stack</h2>
+      <p>Four components work together. You don't configure any of them manually — LazyVim's <code>lang.rust</code> extra wires everything up.</p>
+
+      <table class="keytable">
+        <thead><tr><th>Component</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>rust-analyzer</code></td><td>The language server. Runs in the background, analyses your code, provides completions, go-to-def, inline errors, and type hints.</td></tr>
+          <tr><td><code>rustaceanvim</code></td><td>Neovim plugin that talks to rust-analyzer. Better than plain <code>nvim-lspconfig</code> for Rust — adds Rust-specific commands like <code>:RustLsp runnables</code> and inline expanded macros.</td></tr>
+          <tr><td><code>nvim-cmp</code></td><td>Completion engine. Picks up suggestions from rust-analyzer and shows them as you type.</td></tr>
+          <tr><td><code>Treesitter</code></td><td>Syntax highlighting and code structure. Separate from the LSP — works even when rust-analyzer is still indexing.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="insight">
+        <div class="insight-label">note</div>
+        <ul>
+          <li>rust-analyzer is installed at <code>~/.cargo/bin/rust-analyzer</code> — already present on your machine.</li>
+          <li>Mason can also manage rust-analyzer (<code>:MasonInstall rust-analyzer</code>), but the one from <code>rustup component add rust-analyzer</code> is usually more up to date.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 Verify -->
+    <section class="concept" id="verify">
+      <h2><span class="num">02</span> Verify it's working</h2>
+      <p>Open any <code>.rs</code> file and run these commands to confirm the LSP is attached.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">check LSP status</span><span class="code-lang">vim</span></div>
+        <pre><code>:LspInfo          " shows active clients for current buffer
+                  " should list: rust_analyzer
+
+:checkhealth      " full environment check — Mason, Treesitter, LSP
+
+:Mason            " open Mason UI — confirm rust-analyzer is installed (✓)</code></pre>
+      </div>
+
+      <div class="msg-box success">
+        <div class="msg-label">healthy output from :LspInfo</div>
+        <pre><code>Language client log: ~/.local/state/nvim/lsp.log
+Detected filetype:   rust
+
+1 client(s) attached to this buffer:
+
+Client: rust_analyzer (id: 1, bufnr: [1])
+  root:      /Users/giridhur/Desktop/CODE/learn-rust
+  filetypes: rust
+  autostart: true</code></pre>
+      </div>
+
+      <div class="msg-box info">
+        <div class="msg-label">if rust_analyzer is not attached</div>
+        <pre><code>:MasonInstall rust-analyzer    " install via Mason
+:LspRestart                    " restart after install
+:e                             " re-open the buffer</code></pre>
+      </div>
+    </section>
+
+    <!-- 03 Completions -->
+    <section class="concept" id="completions">
+      <h2><span class="num">03</span> Completions</h2>
+      <p>nvim-cmp triggers automatically as you type. Suggestions come from rust-analyzer (methods, types, imports) and snippets.</p>
+
+      <table class="keytable">
+        <thead><tr><th>Key</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><code>Tab</code> / <code>Ctrl+n</code></td><td>Next suggestion</td></tr>
+          <tr><td><code>Shift+Tab</code> / <code>Ctrl+p</code></td><td>Previous suggestion</td></tr>
+          <tr><td><code>Enter</code> / <code>Ctrl+y</code></td><td>Confirm selection</td></tr>
+          <tr><td><code>Ctrl+e</code></td><td>Dismiss menu</td></tr>
+          <tr><td><code>Ctrl+Space</code></td><td>Force-trigger menu (when it hasn't appeared)</td></tr>
+          <tr><td><code>Ctrl+d</code> / <code>Ctrl+f</code></td><td>Scroll docs popup up / down</td></tr>
+        </tbody>
+      </table>
+
+      <div class="insight">
+        <div class="insight-label">tip</div>
+        <ul>
+          <li>Type a <code>.</code> after any variable — completions show all available methods with their signatures. Faster than looking up docs.</li>
+          <li>Type <code>::</code> after a type to see associated functions and constants (e.g. <code>Vec::</code> shows <code>new</code>, <code>with_capacity</code>, etc).</li>
+          <li>When a completion inserts a function call, the cursor lands inside the parens — start typing the argument immediately.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 LSP keys -->
+    <section class="concept" id="lsp">
+      <h2><span class="num">04</span> LSP keybindings</h2>
+      <p>All standard LazyVim LSP bindings. Work in any <code>.rs</code> buffer with rust-analyzer attached.</p>
+
+      <table class="keytable">
+        <thead><tr><th>Key</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr class="section-row"><td colspan="2">Navigation</td></tr>
+          <tr><td><code>gd</code></td><td>Go to definition</td></tr>
+          <tr><td><code>gD</code></td><td>Go to declaration</td></tr>
+          <tr><td><code>gI</code></td><td>Go to implementation</td></tr>
+          <tr><td><code>gr</code></td><td>Find all references (opens quickfix)</td></tr>
+          <tr><td><code>gy</code></td><td>Go to type definition</td></tr>
+          <tr><td><code>Ctrl+t</code></td><td>Jump back (after gd / gI)</td></tr>
+
+          <tr class="section-row"><td colspan="2">Information</td></tr>
+          <tr><td><code>K</code></td><td>Hover docs — type, signature, docstring. Press twice to enter the popup.</td></tr>
+          <tr><td><code>gK</code></td><td>Signature help — shows parameter types while inside a function call</td></tr>
+
+          <tr class="section-row"><td colspan="2">Actions</td></tr>
+          <tr><td><code>&lt;leader&gt;ca</code></td><td>Code actions — quick fixes, auto-insert <code>use</code>, implement trait methods</td></tr>
+          <tr><td><code>&lt;leader&gt;cr</code></td><td>Rename symbol — renames across all files in project</td></tr>
+          <tr><td><code>&lt;leader&gt;cf</code></td><td>Format file (runs rustfmt)</td></tr>
+          <tr><td><code>&lt;leader&gt;cA</code></td><td>Source actions (broader than code actions)</td></tr>
+
+          <tr class="section-row"><td colspan="2">Diagnostics</td></tr>
+          <tr><td><code>[d</code> / <code>]d</code></td><td>Previous / next diagnostic</td></tr>
+          <tr><td><code>[e</code> / <code>]e</code></td><td>Previous / next error (skips warnings)</td></tr>
+          <tr><td><code>[w</code> / <code>]w</code></td><td>Previous / next warning</td></tr>
+          <tr><td><code>&lt;leader&gt;cd</code></td><td>Show diagnostic detail for current line</td></tr>
+          <tr><td><code>&lt;leader&gt;xd</code></td><td>Document diagnostics (all errors in file)</td></tr>
+          <tr><td><code>&lt;leader&gt;xw</code></td><td>Workspace diagnostics (all errors in project)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 05 rustaceanvim -->
+    <section class="concept" id="rustaceanvim">
+      <h2><span class="num">05</span> rustaceanvim extras</h2>
+      <p>rustaceanvim adds Rust-specific commands on top of the standard LSP. These are only available in <code>.rs</code> files.</p>
+
+      <table class="keytable">
+        <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>:RustLsp runnables</code></td><td>Pick and run any binary, test, or example in the project — no terminal needed</td></tr>
+          <tr><td><code>:RustLsp debuggables</code></td><td>Same but launches in a debugger (requires codelldb)</td></tr>
+          <tr><td><code>:RustLsp testables</code></td><td>Run tests — pick individual test or all tests</td></tr>
+          <tr><td><code>:RustLsp expandMacro</code></td><td>Expands the macro under cursor — shows what <code>vec![]</code>, <code>derive</code>, etc. actually generate</td></tr>
+          <tr><td><code>:RustLsp hover actions</code></td><td>Richer hover than <code>K</code> — links to docs.rs, impl blocks</td></tr>
+          <tr><td><code>:RustLsp moveItem up</code></td><td>Move the current item (fn, struct field) up — swaps with item above</td></tr>
+          <tr><td><code>:RustLsp moveItem down</code></td><td>Move current item down</td></tr>
+          <tr><td><code>:RustLsp openCargo</code></td><td>Opens <code>Cargo.toml</code> for the current crate</td></tr>
+          <tr><td><code>:RustLsp parentModule</code></td><td>Jump to the parent <code>mod</code> declaration</td></tr>
+        </tbody>
+      </table>
+
+      <div class="insight">
+        <div class="insight-label">most useful ones</div>
+        <ul>
+          <li><code>:RustLsp expandMacro</code> is invaluable for understanding what <code>#[derive(Debug)]</code>, <code>vec![]</code>, and custom macros actually expand to — great for learning.</li>
+          <li><code>:RustLsp runnables</code> means you rarely need to leave nvim to <code>cargo run</code> — pick the binary from a popup.</li>
+          <li><code>:RustLsp testables</code> lets you run a single test by name, not the whole suite — fast feedback loop.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 06 Diagnostics workflow -->
+    <section class="concept" id="diagnostics">
+      <h2><span class="num">06</span> Diagnostics workflow</h2>
+      <p>rust-analyzer reports errors and warnings inline as you type — before you even run <code>cargo build</code>. The typical workflow:</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">common diagnostic workflow</span><span class="code-lang">vim</span></div>
+        <pre><code>" See a red underline — what is it?
+&lt;leader&gt;cd          " show full diagnostic message for current line
+
+" Jump through all errors in the file
+[e / ]e              " previous / next error
+
+" Open a list of all errors in the project
+&lt;leader&gt;xw          " workspace diagnostics in quickfix
+
+" Quick-fix with one key — rust-analyzer suggests the fix
+&lt;leader&gt;ca          " code actions — accept the suggested fix
+
+" Unused import? Missing `use`? rust-analyzer offers to add it.
+" Just hit &lt;leader&gt;ca on the error line.</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">tip</div>
+        <ul>
+          <li>rust-analyzer's error messages are often better than the terminal output — they include the fix inline. Read <code>&lt;leader&gt;cd</code> before reaching for <code>cargo build</code>.</li>
+          <li>Borrow checker errors show up as diagnostics too. Hovering with <code>K</code> on the underlined code often explains which borrow is conflicting.</li>
+          <li>If diagnostics seem stale or wrong, <code>:LspRestart</code> reloads rust-analyzer cleanly.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 07 Tips -->
+    <section class="concept" id="tips">
+      <h2><span class="num">07</span> Tips</h2>
+
+      <table class="keytable">
+        <thead><tr><th>Situation</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>Type is unclear</td><td>Hover with <code>K</code> — rust-analyzer shows the inferred type of the expression under cursor</td></tr>
+          <tr><td>Missing <code>use</code></td><td><code>&lt;leader&gt;ca</code> on the unknown name — offers to add the import automatically</td></tr>
+          <tr><td>Trait not implemented</td><td><code>&lt;leader&gt;ca</code> — offers to generate all required method stubs</td></tr>
+          <tr><td>Not sure what methods exist</td><td>Type <code>.</code> and browse completions, or <code>K</code> for the full type docs</td></tr>
+          <tr><td>Macro looks wrong</td><td><code>:RustLsp expandMacro</code> to see the generated code</td></tr>
+          <tr><td>LSP feels slow/stuck</td><td><code>:LspRestart</code> — rust-analyzer re-indexes the project</td></tr>
+          <tr><td>Want to run one test</td><td><code>:RustLsp testables</code> — pick from list</td></tr>
+          <tr><td>Jump to a function definition</td><td><code>gd</code>, use <code>Ctrl+t</code> to jump back</td></tr>
+          <tr><td>See all callers of a function</td><td><code>gr</code> — opens all references in quickfix</td></tr>
+          <tr><td>Rename a variable/type everywhere</td><td><code>&lt;leader&gt;cr</code> — renames across all files</td></tr>
+        </tbody>
+      </table>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">inlay hints — see inferred types inline</span><span class="code-lang">vim</span></div>
+        <pre><code>" Toggle inlay hints (type annotations shown inline in dim text)
+&lt;leader&gt;uh          " LazyVim toggle for inlay hints
+
+" Example of what you'll see:
+let x = vec![1, 2, 3];   " x: Vec&lt;i32&gt; shown inline
+let y = x.iter().sum();   " y: i32 shown inline</code></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">useful shell commands alongside nvim</span><span class="code-lang">bash</span></div>
+        <pre><code>cargo check          # fast type-check, no binary produced — faster than build
+cargo clippy         # linter — catches common mistakes and bad patterns
+cargo fmt            # format all files (same as &lt;leader&gt;cf but for whole project)
+cargo doc --open     # build and open docs for your crate in browser
+cargo test           # run all tests
+cargo test name      # run tests matching "name"</code></pre>
+      </div>
+    </section>
+
+    <hr />
+    <p class="footer-note">
+      <a href="lesson-plan.html">← all chapters</a>
+    </p>
+  </main>
+</div>
+
+<script>
+  const fill = document.getElementById('progress-fill');
+  window.addEventListener('scroll', () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (window.scrollY / max * 100) + '%';
+  });
+  const links = document.querySelectorAll('nav a[href^="#"]');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section.concept').forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

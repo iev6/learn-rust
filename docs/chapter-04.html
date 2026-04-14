@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ch 04 — Collections</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script>hljs.highlightAll();</script>
+  <style>
+    :root {
+      --bg:      #1A1A1A;
+      --surface: #202020;
+      --border:  #2A2A2A;
+      --text:    #E8E8E8;
+      --muted:   #555555;
+      --coral:   #E06B69;
+      --green:   #4ADE80;
+      --font:    'Inter', system-ui, sans-serif;
+      --mono:    'JetBrains Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.7; font-size: 15px; }
+    .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    nav { border-right: 1px solid var(--border); padding: 40px 24px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .nav-home { display: block; text-decoration: none; margin-bottom: 36px; }
+    .nav-wordmark { font-family: var(--mono); font-size: 13px; font-weight: 500; color: var(--coral); }
+    .nav-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .nav-section-label { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+    nav ul { list-style: none; }
+    nav ul li + li { margin-top: 2px; }
+    nav ul li a { display: block; padding: 5px 0 5px 12px; border-left: 1px solid transparent; text-decoration: none; color: var(--muted); font-size: 13px; transition: color 0.1s, border-color 0.1s; }
+    nav ul li a:hover { color: var(--text); }
+    nav ul li a.active { color: var(--text); border-left-color: var(--coral); }
+    main { max-width: 740px; padding: 64px 64px 120px; }
+    .ch-header { margin-bottom: 64px; }
+    .ch-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--coral); letter-spacing: 0.08em; margin-bottom: 14px; }
+    .ch-header h1 { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.25; margin-bottom: 12px; }
+    .ch-header p { color: var(--muted); font-size: 14px; max-width: 480px; line-height: 1.6; }
+    .concept { margin-bottom: 72px; scroll-margin-top: 40px; }
+    .concept h2 { font-size: 16px; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .concept h2 .num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .concept p { font-size: 14px; color: #AAAAAA; margin-bottom: 20px; line-height: 1.75; }
+    p code, li code { font-family: var(--mono); font-size: 12px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 5px; border-radius: 3px; }
+    .insight { border-left: 2px solid var(--coral); padding: 14px 0 14px 20px; margin: 24px 0; }
+    .insight-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--coral); text-transform: uppercase; margin-bottom: 10px; }
+    .insight ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .insight ul li { font-size: 13.5px; color: #AAAAAA; padding-left: 14px; position: relative; line-height: 1.6; }
+    .insight ul li::before { content: "–"; position: absolute; left: 0; color: var(--muted); }
+    .insight ul li code { font-family: var(--mono); font-size: 11.5px; color: var(--coral); background: #151515; border: 1px solid var(--border); padding: 1px 4px; border-radius: 3px; }
+    .code-block { margin: 20px 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .code-top { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .code-filename { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+    .code-lang { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .code-block pre { margin: 0 !important; border-radius: 0 !important; }
+    .code-block pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 13px !important; line-height: 1.65 !important; padding: 18px 20px !important; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
+    .compare-box { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .compare-label { padding: 6px 14px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--border); background: var(--surface); }
+    .compare-label.a { color: var(--muted); }
+    .compare-label.b { color: var(--green); }
+    .compare-box pre { margin: 0 !important; }
+    .compare-box pre code.hljs { background: var(--surface) !important; font-family: var(--mono) !important; font-size: 12px !important; padding: 14px !important; line-height: 1.6 !important; }
+    .msg-box { border-left: 2px solid; padding: 14px 0 14px 20px; margin: 20px 0; }
+    .msg-box.success { border-color: var(--green); }
+    .msg-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+    .msg-box.success .msg-label { color: var(--green); }
+    .msg-box pre { margin: 0 !important; }
+    .msg-box pre code.hljs { background: transparent !important; font-family: var(--mono) !important; font-size: 12.5px !important; line-height: 1.6 !important; padding: 0 !important; color: #AAAAAA !important; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+    .footer-note { font-size: 12px; color: var(--muted); }
+    .footer-note a { color: var(--coral); text-decoration: none; }
+    #progress-bar { position: fixed; top: 0; left: 0; right: 0; height: 1px; background: var(--border); z-index: 100; }
+    #progress-fill { height: 100%; background: var(--coral); width: 0%; transition: width 0.08s linear; }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { display: none; } main { padding: 40px 24px 80px; } .compare { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div class="layout">
+  <nav>
+    <a href="lesson-plan.html" class="nav-home">
+      <div class="nav-wordmark">learn-rust</div>
+      <div class="nav-sub">chapter 04 of 10</div>
+    </a>
+    <div class="nav-section-label">Contents</div>
+    <ul>
+      <li><a href="#vec">Vec&lt;T&gt;</a></li>
+      <li><a href="#safe-access">Safe vs unsafe access</a></li>
+      <li><a href="#hashmap">HashMap&lt;K, V&gt;</a></li>
+      <li><a href="#entry">Entry API</a></li>
+      <li><a href="#btreemap">BTreeMap&lt;K, V&gt;</a></li>
+      <li><a href="#range">Range queries</a></li>
+      <li><a href="#output">Full output</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="ch-header">
+      <div class="ch-eyebrow">chapter 04</div>
+      <h1>Collections</h1>
+      <p>Vec, HashMap, and BTreeMap — the three collections you'll use in nearly every Rust program. Each maps to something you already know, with Rust's ownership rules applied consistently.</p>
+    </div>
+
+    <!-- 01 Vec -->
+    <section class="concept" id="vec">
+      <h2><span class="num">01</span> Vec&lt;T&gt;</h2>
+      <p>A heap-allocated, growable array. Internally it's a <code>(ptr, len, capacity)</code> triple — identical to C++'s <code>std::vector&lt;T&gt;</code> layout. Python analogy: <code>list</code>.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">creating a Vec</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let mut v1: Vec&lt;i32&gt; = Vec::new();     // empty
+let mut v2 = Vec::with_capacity(10);   // pre-allocate — avoids reallocs
+let     v3 = vec![1, 2, 3, 4, 5];     // macro shorthand
+
+v1.push(42);
+v2.push(99u32);  // type inferred from first push</code></pre>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">mutation patterns</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let mut scores = vec![5, 3, 8, 1, 9, 2];
+scores.sort();                   // in-place, like C++ std::sort
+scores.dedup();                  // remove consecutive duplicates (after sort)
+scores.retain(|&x| x > 3);      // keep only elements matching predicate
+
+// pop() returns Option&lt;T&gt; — None if empty
+while let Some(val) = scores.pop() {
+    print!("{} ", val);  // 9 8 5
+}</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Rust's <code>Vec</code> and C++'s <code>std::vector</code> have the same internal layout and the same reallocation semantics. <code>with_capacity</code> is the same idea as <code>vector::reserve</code>.</li>
+          <li><code>retain</code> is a one-pass in-place filter — no equivalent in C++ standard library without rolling your own erase-remove idiom.</li>
+          <li>A <code>Vec&lt;T&gt;</code> owns its elements. Pushing a <code>String</code> moves it into the Vec — you can't use the original afterwards.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 02 Safe vs unsafe access -->
+    <section class="concept" id="safe-access">
+      <h2><span class="num">02</span> Safe vs unsafe access</h2>
+      <p>Rust gives you two ways to index a Vec. The choice encodes whether you want a panic or an <code>Option</code> on out-of-bounds — you have to pick explicitly.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">v[i] — panics on OOB</div>
+          <pre><code class="language-rust">let x = v3[2];
+// Returns i32 directly.
+// Panics if index >= len.
+// C++ without bounds checking.</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">v.get(i) — returns Option</div>
+          <pre><code class="language-rust">let x = v3.get(2);   // Some(&3)
+let y = v3.get(99);  // None
+// Never panics.
+// Forces you to handle missing case.</code></pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">slices — zero-copy view into a Vec</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">let v3 = vec![1, 2, 3, 4, 5];
+let middle: &[i32] = &v3[1..4];   // borrows indices 1,2,3 — no copy
+println!("{:?}", middle);          // [2, 3, 4]
+
+// BORROW RULE: middle borrows from v3.
+// You cannot move or drop v3 while middle is alive.
+// The compiler enforces this — in C++ it would be silent UB.
+let _ = middle;   // end the borrow explicitly
+let _ = v3;       // now v3 can be moved</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>In C++, <code>vec[i]</code> is unchecked (UB on OOB) and <code>vec.at(i)</code> throws. Rust's split is <code>v[i]</code> (panic) vs <code>v.get(i)</code> (Option) — panics are recoverable with <code>catch_unwind</code>, but ideally you avoid them.</li>
+          <li>A slice <code>&[T]</code> is a fat pointer: <code>(ptr, len)</code>. It borrows from the Vec without copying — like C++'s <code>std::span&lt;T&gt;</code>.</li>
+          <li><code>drop(ref)</code> does nothing on references — use <code>let _ = ref</code> to explicitly end a borrow scope.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 03 HashMap -->
+    <section class="concept" id="hashmap">
+      <h2><span class="num">03</span> HashMap&lt;K, V&gt;</h2>
+      <p>O(1) amortised lookup, no ordering guarantee. C++ analogy: <code>std::unordered_map&lt;K,V&gt;</code>. Python analogy: <code>dict</code>. Keys must implement <code>Hash + Eq</code> — primitives and <code>String</code> satisfy this automatically.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">core operations</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">use std::collections::HashMap;
+
+let mut scores: HashMap&lt;String, u32&gt; = HashMap::new();
+
+scores.insert("Alice".to_string(), 95);  // takes ownership of the key
+scores.insert("Bob".to_string(), 87);
+
+// get() returns Option&lt;&V&gt; — borrows, doesn't move
+if let Some(score) = scores.get("Alice") {
+    println!("Alice: {}", score);
+}
+
+// iteration order is NOT guaranteed
+for (name, score) in &scores {
+    println!("{} → {}", name, score);
+}
+
+// overwrite vs skip-if-exists
+scores.insert("Alice".to_string(), 100);         // always overwrites
+scores.entry("Dave".to_string()).or_insert(80);  // inserts only if missing</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Unlike Python 3.7+, Rust's <code>HashMap</code> does NOT preserve insertion order. Use <code>IndexMap</code> (external crate) if you need that.</li>
+          <li><code>insert()</code> takes ownership of both key and value. If your key is a <code>String</code>, it moves into the map — call <code>.clone()</code> if you need to keep using it.</li>
+          <li><code>get()</code> takes a <code>&str</code> even when the key type is <code>String</code> — this works via the <code>Borrow</code> trait. You don't need <code>.to_string()</code> on lookup keys.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 04 Entry API -->
+    <section class="concept" id="entry">
+      <h2><span class="num">04</span> Entry API</h2>
+      <p>The standard pattern for "insert a default if missing, then update". Avoids the double hash lookup that a <code>contains_key</code> + <code>insert</code> approach would require.</p>
+
+      <div class="compare">
+        <div class="compare-box">
+          <div class="compare-label a">naive — two lookups</div>
+          <pre><code class="language-rust">if !map.contains_key(k) {
+    map.insert(k, 0);
+}
+*map.get_mut(k).unwrap() += 1;
+// Three separate hash ops.
+// Borrow checker hates this.</code></pre>
+        </div>
+        <div class="compare-box">
+          <div class="compare-label b">entry API — one lookup</div>
+          <pre><code class="language-rust">*map.entry(k).or_insert(0) += 1;
+// One hash op.
+// or_insert returns &mut V.
+// * required — += doesn't auto-deref.</code></pre>
+        </div>
+      </div>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">frequency counter — the canonical use case</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">fn frequency_counter(words: &[&str]) -> HashMap&lt;String, usize&gt; {
+    let mut freq = HashMap::new();
+    for &word in words {
+        *freq.entry(word.to_string()).or_insert(0) += 1;
+    }
+    freq
+}
+
+// Print sorted — collect into BTreeMap for free sorted order
+let freq = frequency_counter(&["the", "fox", "the", "fox", "the"]);
+let sorted: BTreeMap&lt;_, _&gt; = freq.iter().collect();
+// brown → 1, fox → 2, the → 3</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>C++ analogy: <code>map[key] += 1</code> — <code>operator[]</code> default-inserts on miss and returns a reference, same as <code>or_insert</code>.</li>
+          <li>Python analogy: <code>freq.setdefault(word, 0); freq[word] += 1</code> — two lines collapsed into one.</li>
+          <li><code>+=</code> does <strong>not</strong> auto-deref <code>&amp;mut T</code> — you must write <code>*ref += 1</code>. Method calls auto-deref; assignment operators don't.</li>
+          <li>The Entry API exists because the borrow checker won't let you call <code>.get()</code> and then <code>.insert()</code> on the same map in the same scope — two mutable borrows. Entry is a single borrow that covers both.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 05 BTreeMap -->
+    <section class="concept" id="btreemap">
+      <h2><span class="num">05</span> BTreeMap&lt;K, V&gt;</h2>
+      <p>O(log n) lookup, keys always in sorted order. C++ analogy: <code>std::map&lt;K,V&gt;</code>. Python has no builtin equivalent — use <code>sortedcontainers.SortedDict</code>. Keys must implement <code>Ord</code> (total ordering), not just <code>Hash + Eq</code>.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">sorted iteration</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">use std::collections::BTreeMap;
+
+let mut board: BTreeMap&lt;u32, String&gt; = BTreeMap::new();
+board.insert(92, "Carol".to_string());
+board.insert(87, "Bob".to_string());
+board.insert(95, "Alice".to_string());
+board.insert(70, "Dave".to_string());
+
+// Always ascending — unlike HashMap
+for (score, name) in &board {
+    println!("{:3} — {}", score, name);
+}
+//  70 — Dave
+//  87 — Bob
+//  92 — Carol
+//  95 — Alice
+
+// Reverse for top-down leaderboard
+for (score, name) in board.iter().rev() { /* ... */ }</code></pre>
+      </div>
+    </section>
+
+    <!-- 06 Range queries -->
+    <section class="concept" id="range">
+      <h2><span class="num">06</span> Range queries</h2>
+      <p><code>BTreeMap</code>'s killer feature for competitive programming: <code>.range()</code> returns an iterator over a contiguous slice of keys. <code>HashMap</code> has no equivalent — you'd have to iterate everything and filter.</p>
+
+      <div class="code-block">
+        <div class="code-top"><span class="code-filename">range queries and min/max</span><span class="code-lang">rust</span></div>
+        <pre><code class="language-rust">// All players scoring 85–95 (inclusive)
+for (score, name) in board.range(85..=95) {
+    println!("{:3} — {}", score, name);
+}
+//  87 — Bob
+//  92 — Carol
+//  95 — Alice
+
+// Min and max key — O(log n)
+let min = board.keys().next();          // Some(70)
+let max = board.keys().rev().next();    // Some(95)
+
+// Collect a HashMap into BTreeMap for sorted output — zero-logic trick
+let sorted: BTreeMap&lt;_, _&gt; = any_hashmap.iter().collect();</code></pre>
+      </div>
+
+      <div class="insight">
+        <div class="insight-label">insight</div>
+        <ul>
+          <li>Use <code>HashMap</code> when you only need lookup/insert and don't care about order — it's faster (O(1) vs O(log n)).</li>
+          <li>Use <code>BTreeMap</code> when you need: sorted iteration, range queries, or min/max key access.</li>
+          <li>The <code>collect::&lt;BTreeMap&lt;_,_&gt;&gt;()</code> trick is idiomatic Rust for "sort a map's output without rebuilding logic" — you'll see this in competitive solutions.</li>
+          <li>In competitive programming, <code>BTreeMap</code> replaces the C++ <code>std::map</code> for segment/interval problems, monotonic structures, and ordered frequency maps.</li>
+        </ul>
+      </div>
+    </section>
+
+    <hr />
+
+    <!-- Full output -->
+    <section class="concept" id="output">
+      <h2><span class="num">07</span> Full output</h2>
+
+      <div class="msg-box success">
+        <div class="msg-label">cargo run</div>
+        <pre><code>═══ Vec Basics ═══
+v3[2]         = 3
+v3.get(2)     = Some(3)
+v3.get(99)    = None
+middle slice  = [2, 3, 4]
+filtered sort = [5, 8, 9]
+9 8 5
+
+═══ HashMap Basics ═══
+Alice's score: 95
+Has Dave? false
+  Bob → 87
+  Alice → 95
+  Carol → 92
+Alice after overwrite: Some(100)
+Dave (new):            Some(80)
+
+═══ Frequency Counter ═══
+  brown      → 1
+  fox        → 2
+  jumped     → 1
+  quick      → 1
+  the        → 3
+
+═══ BTreeMap Demo ═══
+Leaderboard (ascending score):
+   70 — Dave
+   87 — Bob
+   92 — Carol
+   95 — Alice
+Leaderboard (top down):
+   95 — Alice
+   92 — Carol
+   87 — Bob
+   70 — Dave
+Players scoring 85–95:
+   87 — Bob
+   92 — Carol
+   95 — Alice
+Lowest score:  Some(70)
+Highest score: Some(95)</code></pre>
+      </div>
+    </section>
+
+    <hr />
+    <p class="footer-note">
+      Next: <a href="chapter-05.html">Chapter 05 — Iterators &amp; Closures</a> &nbsp;·&nbsp;
+      <a href="lesson-plan.html">all chapters</a>
+    </p>
+  </main>
+</div>
+
+<script>
+  const fill = document.getElementById('progress-fill');
+  window.addEventListener('scroll', () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (window.scrollY / max * 100) + '%';
+  });
+  const links = document.querySelectorAll('nav a[href^="#"]');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  document.querySelectorAll('section.concept').forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
